@@ -1,0 +1,183 @@
+"""Read models derived exclusively from the approved release bundle."""
+import csv
+import gzip
+import json
+import re
+import sqlite3
+from collections import defaultdict, deque
+from pathlib import Path
+
+import pandas as pd
+from sgfmill import sgf
+from rating_system import calculate_ratings
+from review_board import playback, review_html
+
+ROOT = Path(__file__).resolve().parent
+PUBLIC = ROOT / "public_data"
+REVIEW = PUBLIC / "review"
+CHAMPIONS = {"刘博东","彭天佐","彭雄伟","沈张毅","薛亦涵","赵东易","黄博阳","王行健"}
+ALIASES = {
+    "第四届预选": "第4届腾讯围棋大赛个人赛预选赛",
+    "第10届腾讯围棋大赛个人赛A组": "第10届腾讯围棋大赛个人赛预选赛A组",
+}
+# Reviewed workbook owners. A workbook with no approved owner never falls back to all ranks.
+PERSONAL_BOOKS = {13:10,14:11,15:12,16:5,17:6,18:7,19:8,20:9,23:13}
+TEAM_BOOKS = {3:10,4:11,5:12,6:2,7:4,8:5,9:6,10:7,11:8,12:9,24:13}
+TEAM_PRELIM_STANDINGS = {3,4,5,10,11,12,24}
+DIGITS = dict(zip("一二三四五六七八九", "123456789"))
+
+
+def db():
+    conn = sqlite3.connect(f"file:{PUBLIC/'archive.sqlite'}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def event_name(name, sheet=""):
+    name = ALIASES.get(name, name).replace("届届", "届").replace("个人预选", "个人赛预选").replace("团体现场", "团体赛现场")
+    if name.endswith("团体赛") and sheet in ("现场赛", "预选赛"):
+        name += sheet
+    return name
+
+
+def event_id(name):
+    match = re.fullmatch(r"第(\d+)届腾讯围棋大赛(.*)", name)
+    if not match:
+        return name
+    return "tx-" + match[1] + "-" + match[2]
+
+
+def round_name(value):
+    return re.sub(r"第([一二三四五六七八九])轮", lambda m:"第"+DIGITS[m[1]]+"轮", value or "")
+
+
+def owner(book, sheet):
+    if book in PERSONAL_BOOKS:
+        edition = PERSONAL_BOOKS[book]
+        suffix = "A组" if edition >= 7 else ""
+        return event_id(f"第{edition}届腾讯围棋大赛个人赛预选赛{suffix}")
+    if book in TEAM_BOOKS:
+        # Unscoped team workbooks are available at the team competition level only.
+        specific = (book in TEAM_PRELIM_STANDINGS and sheet == "排名") or book in (5,24)
+        suffix = "预选赛" if specific else ""
+        return event_id(f"第{TEAM_BOOKS[book]}届腾讯围棋大赛团体赛{suffix}")
+    return None
+
+
+def score_index():
+    """Build the small per-player summary offline; the website opens only a selected move file."""
+    manifest = json.loads((REVIEW/"index.json").read_text())["games"]
+    summary = {}
+    with db() as conn:
+        for ident, item in manifest.items():
+            with gzip.open(REVIEW/item["file"], "rt") as stream:
+                data = json.load(stream)
+            for record in item["records"]:
+                row = conn.execute("""select game_id,player1,player2,sgf_text from game_record
+                    join game using(game_id) where record_id=?""",(record,)).fetchone()
+                node = sgf.Sgf_game.from_bytes(row["sgf_text"].encode(),override_encoding="utf-8").get_root()
+                sides = [node.get("PB"), node.get("PW")]
+                assert set(sides)=={row["player1"],row["player2"]}
+                assert len(data["audit"])==item["moves"] and row["game_id"] not in summary
+                players = {}
+                for i,name in enumerate(sides):
+                    audit=[a for a in data["audit"] if a["c"]=="BW"[i]]
+                    side=data["players"][i]
+                    def totals(key):
+                        valid=[a[key] for a in audit if a.get(key) is not None]
+                        return [sum(valid),len(valid)]
+                    players[name]={"score":side.get("score"),"first":totals("first"),"good":totals("good"),
+                                   "loss":totals("l"),"difficulty":side.get("B"),
+                                   "stage":[pair[i].get("score") if pair[i] else None for pair in data["stage"][1:]]}
+                summary[row["game_id"]]={"record":record,"analysis":ident,"moves":item["moves"],
+                                          "black":sides[0],"white":sides[1],"players":players}
+    return summary
+
+
+def snapshot(scores=None):
+    games, sources, events, ranks = {}, {}, {}, defaultdict(lambda: defaultdict(list))
+    rating_keys = defaultdict(deque)
+    def register(name):
+        key=event_id(name)
+        events[key]=name
+        return key
+    with db() as conn:
+        for row in conn.execute("""select g.*,coalesce(o.rating_order_date,g.date) as sort_date
+                from game g left join rating_order_evidence o using(game_id)
+                order by g.legacy_line is null,g.legacy_line,g.rowid"""):
+            gid=row["game_id"]
+            games[gid]={"id":gid,"event":register(event_name(row["event"])),"round":round_name(row["round"]),
+                        "p":row["player1"],"q":row["player2"],"win":row["winner"],"date":row["date"],
+                        "order":row["sort_date"],"state":"胜负已录","eligible":bool(row["rating_eligible"])}
+            if row["rating_eligible"]:
+                rating_keys[tuple(row[k] or "" for k in ("sort_date","player1","player2","winner","event","round"))].append(gid)
+        for row in conn.execute("""select s.*,e.game_id,f.winner_raw,f.forfeiting_side,
+                   a.left_team,a.right_team,a.archive_id,a.status as fixture_status
+                from source_pairing s left join evidence e using(source_id)
+                left join competition_forfeit f using(source_id) left join archive_fixture a using(source_id)
+                order by s.source_table,s.source_row"""):
+            sid=row["source_id"]
+            gid=row["game_id"] or "fixture-"+sid
+            sources[sid]=gid
+            if gid not in games:
+                games[gid]={"id":gid,"p":row["left_raw"],"q":row["right_raw"],"win":row["winner_raw"],
+                            "event":register(event_name(row["event"],row["sheet"])),"round":round_name(row["round"]),
+                            "date":None,"order":None,"eligible":False}
+            g=games[gid]
+            g.update(state=row["state"], board=row["board"], result=row["result_raw"], source=row["source_file"],
+                     sheet=row["sheet"],leftTeam=row["left_team"],rightTeam=row["right_team"])
+            if row["forfeiting_side"]:
+                g["forfeit"]=row["forfeiting_side"]
+            if row["archive_id"]:
+                g["members"]=[dict(v) for v in conn.execute("select side,ordinal,name_raw from archive_participant where archive_id=? order by side,ordinal",(row["archive_id"],))]
+        for row in conn.execute("select source_file,sheet,metrics from public_rankings order by ordinal"):
+            key=owner(int(row[0].split()[-1]),row[1])
+            if key:
+                if key not in events:
+                    edition, suffix = key.split("-")[1:]
+                    register(f"第{edition}届腾讯围棋大赛{suffix}")
+                ranks[key][row[1]].append(json.loads(row[2]))
+        for row in conn.execute("select game_id,record_id from game_record where sgf_text is not null"):
+            games[row[0]]["record"]=row[1]
+    df=pd.read_csv(ROOT/"data_current.csv",keep_default_na=False)
+    ids=[rating_keys[tuple(r)].popleft() for r in df.itertuples(index=False,name=None)]
+    assert not any(rating_keys.values()) and len(ids)==len(set(ids))
+    df.index=ids
+    df["Date"]=pd.to_datetime(df.Date)
+    hist=calculate_ratings(df,version="v2").history
+    people={}
+    for row in hist.itertuples():
+        g=games[row.Game_ID]
+        g.setdefault("rating",{})[row.Name]=[row.Rating,row.Rating_Change,row.K_Factor,row.Event_Weight]
+        person=people.setdefault(row.Name,{"games":[],"champion":row.Name in CHAMPIONS})
+        person["games"].append(row.Game_ID)
+        person.update(rating=row.Rating,last=row.Date.date().isoformat(),effective=row.Effective_Games_After)
+    scores = score_index() if scores is None else scores
+    for gid,s in scores.items():
+        assert games[gid]["record"]==s["record"]
+        games[gid]["score"]=s
+    return dict(games=games,people=people,events=events,ranks=ranks,sources=sources)
+
+
+def detail(g):
+    if not g or not g.get("record"):
+        return None
+    with db() as conn:
+        record=conn.execute("select sgf_text,raw_link from game_record where record_id=? and game_id=?",
+                            (g["record"],g["id"])).fetchone()
+    frames,issue=playback(record[0])
+    analysis=None
+    if g.get("score") and not issue:
+        item=json.loads((REVIEW/"index.json").read_text())["games"][g["score"]["analysis"]]
+        with gzip.open(REVIEW/item["file"],"rt") as stream:
+            analysis=json.load(stream)
+    return {"id":g["id"],"board":review_html(frames,analysis),"sgf":record[0],"link":record[1],"issue":issue}
+
+
+if __name__=="__main__":
+    catalog=snapshot()
+    with (ROOT/"snapshots/rating_v1_2026-09-08.csv").open() as stream:
+        catalog["legacy"]=list(csv.DictReader(stream))
+    raw=json.dumps(catalog,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()
+    (ROOT/"frontend/catalog.json.gz").write_bytes(gzip.compress(raw,mtime=0))
+    print(len(catalog["games"]),"archive entries,",len(raw),"uncompressed bytes")
