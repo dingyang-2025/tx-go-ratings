@@ -1,0 +1,108 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>棋谱复盘</title><style>
+*{box-sizing:border-box}body{margin:0;color:#18382f;background:transparent;font:15px/1.5 system-ui,sans-serif}main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.8fr);gap:clamp(14px,3vw,42px);align-items:start}section,aside{min-width:0}
+#board{display:block;width:100%;max-width:610px;aspect-ratio:1;margin:auto;border-radius:8px;background:#e4bb7a}
+nav,.switches{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}button,label{font:inherit}button{flex:1;min-height:45px;color:#173d32;background:#f4f6f2;border:1px solid #b4c1b8;border-radius:7px;cursor:pointer}button:disabled{opacity:.5}button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #007962}input[type=range]{margin:0;width:100%;min-height:34px;accent-color:#28604a}.switches label{padding:10px 14px;border:1px solid #c8d5ce;border-radius:24px;cursor:pointer}.switches input{accent-color:#235842}h3{font-size:17px;margin:12px 0 5px}p{margin:4px 0 10px}.muted{color:#576b62}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:6px}.metric{padding:8px 10px;background:#f2f5f1;border-radius:5px}.metric span{display:block;font-size:12px;color:#53695f}.metric strong{font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}td,th{padding:5px;border-bottom:1px solid #dce5df}summary{cursor:pointer;padding:12px 0;font-weight:600}#chart{width:100%;height:128px;touch-action:pan-y;cursor:crosshair}.chartbox{margin-top:12px}.readout{display:flex;justify-content:space-between;font-weight:650}details{margin:6px 0}#v32 p{overflow-wrap:anywhere}@media(max-width:680px){main{display:block}aside{margin-top:12px}.switches{margin-top:4px}.switches label{flex:1;text-align:center}nav button{padding:0 2px}.metrics{grid-template-columns:repeat(2,1fr)}}
+aside{border-top:3px solid #27684e;padding-top:4px}
+#board{border:1px solid #bb945d}
+#chart{height:160px;display:block}
+small,.muted{font-size:13px;color:#455950}
+.switches label:has(:checked){background:#e9f2ed;border-color:#72a68c}
+#cand tr:first-child{font-weight:650}
+#empty:empty{display:none}
+@media(max-width:680px){aside{border-top-width:1px}.switches label{min-height:46px}}
+</style><main><section><canvas id="board" role="img"></canvas><nav aria-label="棋谱导航"><button id="start">开局</button><button id="prev">前一手</button><button id="next">后一手</button><button id="end">末手</button></nav><div class="readout"><span id="turn"></span><span id="move"></span></div><input id="slider" aria-label="定位手数" type="range" min="0" value="0"></section>
+<aside><div class="switches"><label><input type="checkbox" id="showK" checked> KataGo</label><label><input type="checkbox" id="showV" checked> V3.2</label></div><p id="empty"></p>
+<div id="kata"><h3>局面评估</h3><div class="metrics" id="rootStats"></div><div class="chartbox"><canvas id="chart" tabindex="0" aria-label="黑方胜率与目差曲线，点击或使用左右方向键定位"></canvas><small>绿线看左轴黑胜率，棕色虚线看右轴黑目差。点按曲线定位手数。</small></div><details open><summary id="candTitle"></summary><table><thead><tr><th>盘标 / 候选</th><th>黑胜率</th><th>黑目差</th><th>候选目损¹</th></tr></thead><tbody id="cand"></tbody></table><small>¹ 目损为当前行棋方相对一选的预计损失。</small><p id="pv"></p></details></div>
+<div id="v32"><h3>V3.2 逐手评价</h3><p id="tag"></p><div class="metrics" id="auditStats"></div><details><summary>双方发挥与阶段分</summary><div id="stages"></div><small>分数沿用本局评分摘要，缺项显示为「—」。</small></details></div></aside></main>
+<script id="payload" type="application/json">__REVIEW_DATA__</script><script>
+const {frames,analysis}=JSON.parse(document.getElementById('payload').textContent);
+const el=id=>document.getElementById(id),last=frames.length-1,letters="ABCDEFGHJKLMNOPQRSTUVWXYZ";
+let turn=0;el('slider').max=last;
+function number(v,d=2){return Number.isFinite(v)?v.toFixed(d):'—'}
+function percent(v){return Number.isFinite(v)?(v*100).toFixed(1)+'%':'—'}
+function metric(parent,title,value){const box=document.createElement('div');box.className='metric';const caption=document.createElement('span'),val=document.createElement('strong');caption.textContent=title;val.textContent=value;box.append(caption,val);parent.append(box)}
+function surface(canvas,h){const w=canvas.clientWidth;if(!w)return null;const dpr=Math.min(window.devicePixelRatio||1,3);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);return [ctx,w]}
+function board(){const canvas=el('board'),frame=frames[turn],size=frame.stones.length,box=surface(canvas,canvas.clientWidth);if(!box)return;const [c,w]=box,margin=w*.061,d=(w-2*margin)/(size-1);const xy=i=>margin+i*d;c.fillStyle='#e4bb7a';c.fillRect(0,0,w,w);c.strokeStyle='#74512c';c.lineWidth=.8;
+c.textAlign='center';c.textBaseline='middle';c.font=Math.max(9,Math.min(14,d*.5))+'px system-ui';for(let i=0;i<size;i++){const p=xy(i);c.beginPath();c.moveTo(p,margin);c.lineTo(p,w-margin);c.moveTo(margin,p);c.lineTo(w-margin,p);c.stroke();c.fillStyle='#4e391f';c.fillText(letters[i],p,margin*.42);c.fillText(String(size-i),margin*.43,p)}
+const stars=size===19?[3,9,15]:size===13?[3,6,9]:size===9?[2,4,6]:[];for(const x of stars)for(const y of stars){c.beginPath();c.arc(xy(x),xy(y),d*.11,0,Math.PI*2);c.fill()}
+frame.stones.forEach((row,y)=>Array.from(row).forEach((v,x)=>{if(v==='.')return;c.beginPath();c.arc(xy(x),xy(y),d*.46,0,Math.PI*2);c.fillStyle=v==='b'?'#202724':'#fffdf6';c.fill();c.strokeStyle=v==='b'?'#101310':'#947e60';c.stroke()}));
+if(frame.last){const [x,y]=frame.last;c.strokeStyle=frame.color==='b'?'#fff':'#a64229';c.lineWidth=2;c.beginPath();c.arc(xy(x),xy(y),d*.19,0,Math.PI*2);c.stroke()}
+const markers = activeCandidates();
+let drawn = 0;
+markers.forEach((candidate, i) => {
+  const point = /^([A-HJ-Z])([1-9][0-9]?)$/.exec(candidate.move);
+  if (!point) return;
+  const x = letters.indexOf(point[1]), y = size - Number(point[2]);
+  if (x < 0 || x >= size || y < 0 || y >= size || frame.stones[y][x] !== '.') return;
+  c.beginPath(); c.arc(xy(x), xy(y), d*.45, 0, Math.PI*2);
+  c.fillStyle = i === 0 ? '#07583f' : '#325679'; c.fill();
+  c.lineWidth = 1; c.strokeStyle = 'white'; c.stroke();
+  c.fillStyle = 'white'; c.font = 'bold '+Math.max(10,d*.6)+'px system-ui';
+  c.fillText(String(i+1), xy(x), xy(y));
+  drawn++;
+});
+canvas.dataset.markers = drawn;
+canvas.setAttribute('aria-label','围棋棋盘，第 '+turn+' 手，'+drawn+' 个候选标记');
+}
+function activeCandidates() {
+  if (!analysis || !el('showK').checked || turn === last) return [];
+  return analysis.positions[turn]?.candidates || [];
+}
+const chartInset = {left:36, right:40, top:13, bottom:131};
+function curve(){
+  const box=surface(el('chart'),160);
+  if (!box) return;
+  const [c,w]=box, arr=analysis.positions, {left,right,top,bottom}=chartInset;
+  const leads=arr.map(p=>p.lead).filter(Number.isFinite);
+  const scale=Math.max(5, Math.ceil(Math.max(0,...leads.map(Math.abs))/5)*5);
+  const x=i=>left+(w-left-right)*i/Math.max(1,last), y=f=>bottom-(bottom-top)*f;
+  c.fillStyle='#f5f8f5'; c.fillRect(0,0,w,160);
+  c.font='11px system-ui'; c.textBaseline='middle';
+  for(const f of [0,.5,1]){
+    c.strokeStyle=f===.5?'#899f92':'#d6e1d9'; c.beginPath(); c.moveTo(left,y(f)); c.lineTo(w-right,y(f)); c.stroke();
+    c.fillStyle='#236847'; c.textAlign='right'; c.fillText(f*100+'%',left-4,y(f));
+    c.fillStyle='#854b24'; c.textAlign='left'; c.fillText(((2*f-1)*scale)+'目',w-right+4,y(f));
+  }
+  c.fillStyle='#3e5147'; c.textAlign='center';
+  for (const i of new Set([0,Math.round(last/2),last])) c.fillText(i+'手',x(i),149);
+  for(const [key,color] of [['wr','#197452'],['lead','#985629']]){
+    c.beginPath(); c.strokeStyle=color; c.lineWidth=1.8;
+    c.setLineDash(key==='lead'?[5,3]:[]);
+    let connected=false;
+    arr.forEach((p,i)=>{
+      if(!Number.isFinite(p[key])){connected=false;return}
+      const yy=y(key==='wr'?p.wr:(1+p.lead/scale)/2);
+      if(connected)c.lineTo(x(i),yy);else c.moveTo(x(i),yy);
+      connected=true;
+    });
+    c.stroke();
+  }
+  c.setLineDash([]);c.strokeStyle='#20372a';c.beginPath();c.moveTo(x(turn),top);c.lineTo(x(turn),bottom);c.stroke();
+}
+function cells(row,values){for(const v of values){const td=document.createElement('td');td.textContent=v;row.append(td)}}
+function update(value){turn=Math.max(0,Math.min(last,Number(value)));el('slider').value=turn;const frame=frames[turn];el('turn').textContent='第 '+turn+' / '+last+' 手';el('move').textContent=turn?(frame.color==='b'?'黑 ':'白 ')+(frame.move||'停着'):'开局';el('start').disabled=el('prev').disabled=!turn;el('end').disabled=el('next').disabled=turn===last;board();
+const showK=!!analysis&&el('showK').checked,showV=!!analysis&&el('showV').checked;el('kata').hidden=!showK;el('v32').hidden=!showV;el('empty').textContent=analysis?'':'此局暂无已匹配的分析。';if(!analysis)return;
+if(showK){
+  const pos=analysis.positions[turn], candidates=activeCandidates();
+  el('rootStats').replaceChildren();
+  metric(el('rootStats'),'当前黑胜率',percent(pos.wr));
+  metric(el('rootStats'),'当前黑目差',number(pos.lead));
+  curve();
+  const side=pos.color==='B'?'黑':'白';
+  el('candTitle').textContent=turn===last?'棋谱末手':('第 '+(turn+1)+' 手 · '+side+'方候选');
+  el('cand').replaceChildren();
+  candidates.forEach((v,i)=>{
+    const best=candidates[0].scoreLead;
+    const loss=Number.isFinite(v.scoreLead)&&Number.isFinite(best)?(pos.color==='B'?1:-1)*(best-v.scoreLead):NaN;
+    cells(el('cand').insertRow(),[(i+1)+' · '+v.move,percent(v.winrate),number(v.scoreLead),number(Math.max(0,loss))]);
+  });
+  const pv=candidates[0]?.pv;
+  el('pv').textContent=turn===last?'本谱在此结束。':('实战下一手 '+(frames[turn+1].move||'停着')+(pv?.length?' · 一选变化 '+pv.join(' '):''));
+}
+if(showV){const a=analysis.audit[turn-1];el('tag').textContent=a?('第 '+turn+' 手 · 实战 '+a.m+' · 一选 '+a.top+' · '+(a.first==null?'一选标记缺失':a.first?'命中一选':'非一选')+' · '+(a.good==null?'好手标记缺失':a.good?'好手':'未标好手')):'落子后显示逐手评价';el('auditStats').replaceChildren();if(a){for(const [label,key] of [['实际目损','l'],['有效目损','L'],['难度 B','B'],['权重 sw','sw'],['减免 D','relief'],['综合代价','ac32']])metric(el('auditStats'),label,number(a[key]));metric(el('auditStats'),'候选覆盖',percent(a.cov))}}}
+if(!analysis){for(const id of ['showK','showV']){el(id).checked=false;el(id).disabled=true}}
+if(analysis){const t=document.createElement('table');cells(t.insertRow(),['阶段','黑方','白方']);let start=1;analysis.stage.forEach((pair,i)=>{const n=pair.reduce((s,p)=>s+(p?.n||0),0);cells(t.insertRow(),[i?(n?start+'–'+(start+n-1)+' 手':'无落子'):'全局发挥分',...pair.map(p=>number(p?.score,1))]);if(i)start+=n});for(const [label,key,pct] of [['一选率','top',true],['好手率','good',true],['平均目损','avg',false],['难度系数 B','B',false],['大于 5 目次数','bad',false]])cells(t.insertRow(),[label,...analysis.players.map(p=>pct?percent(p[key]):number(p[key],key==='bad'?0:2))]);el('stages').append(t)}
+el('start').onclick=()=>update(0);el('prev').onclick=()=>update(turn-1);el('next').onclick=()=>update(turn+1);el('end').onclick=()=>update(last);el('slider').oninput=e=>update(e.target.value);for(const id of ['showK','showV'])el(id).onchange=()=>update(turn);el('chart').onpointerdown=e=>{const r=e.currentTarget.getBoundingClientRect();update(Math.round((e.clientX-r.left-chartInset.left)/(r.width-chartInset.left-chartInset.right)*last))};el('chart').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();update(turn+(e.key==='ArrowLeft'?-1:1))}};window.addEventListener('resize',()=>update(turn));update(0);
+</script></html>
