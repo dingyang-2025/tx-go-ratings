@@ -49,3 +49,9 @@ class IntakeTests(unittest.TestCase):
   from pathlib import Path
   cat=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))
   self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2331)
+
+ def test_auto_detection_preserves_dedup_and_validation(self):
+  self.assertEqual(validate(GAME,"auto",SGF),validate(GAME,"sgf",SGF))
+  self.assertEqual(validate(GAME,"auto",URL),validate(GAME,"tencent",URL))
+  for value in ["SGF 1 garbage","http://h5.txwq.qq.com/txwqshare/index.html?chessid=32","https://evil.example/?chessid=32","(;SZ[9];B[aa])"]:
+   with self.subTest(value=value),self.assertRaises(SubmissionError):validate(GAME,"auto",value)

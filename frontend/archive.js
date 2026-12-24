@@ -162,8 +162,7 @@ function mountBoard(){
 function intakeForm(g){
  return '<form id="intake-form" data-game="'+e(g.id)+'" class="intake"><h3>上传棋谱</h3>'+
  '<p class="sub">匿名投稿，将由管理员核验后关联本局。不会直接修改赛果、等级分或评分。</p>'+
- '<label>投稿类型<select id="intake-kind"><option value="sgf">SGF 文件或文本</option><option value="tencent">腾讯围棋分享链接</option></select></label>'+
- '<label id="intake-file-label">选择 SGF 文件（可选）<input id="intake-file" type="file" accept=".sgf,text/plain"></label>'+
- '<label id="intake-content-label">SGF 文本或腾讯链接<textarea id="intake-content" rows="5" maxlength="32768" required placeholder="粘贴完整 SGF 棋谱"></textarea></label>'+
+ '<label id="intake-content-label">棋谱<textarea id="intake-content" rows="5" maxlength="32768" required placeholder="粘贴 SGF 文本或腾讯围棋分享链接"></textarea></label>'+
+ '<label id="intake-file-label">或选择 SGF 文件<input id="intake-file" type="file" accept=".sgf,text/plain"></label>'+
  '<button type="submit" class="action">提交棋谱</button> <span id="intake-status" role="status" aria-live="polite"></span></form>';
 }

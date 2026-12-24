@@ -113,13 +113,17 @@ def _link_key(text):
 
 def validate(game, kind, value):
     if not can_submit(game): raise SubmissionError("该对局已有棋谱、不是实战或已失效")
-    if kind not in ("sgf","tencent") or not isinstance(value,str):
+    if kind not in ("sgf","tencent","auto") or not isinstance(value,str):
         raise SubmissionError("请选择 SGF 或腾讯围棋链接")
     try:
         if len(value.encode("utf-8"))>MAX_BYTES: raise SubmissionError("投稿内容超过 32 KB")
     except UnicodeError: raise SubmissionError("文字编码不正确") from None
     text=value.strip().lstrip("\ufeff").strip()
     if not text or "\x00" in text: raise SubmissionError("请填写有效棋谱")
+    if kind=="auto":
+        if text.startswith("("): kind="sgf"
+        elif text.startswith("https://"): kind="tencent"
+        else: raise SubmissionError("请粘贴完整 SGF 或腾讯围棋分享链接")
     key=_sgf_key(text) if kind=="sgf" else _link_key(text)
     digest=hashlib.sha256(json.dumps([game["id"],kind,key],ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
     return {"game_id":game["id"],"kind":kind,"content":text,"digest":digest,

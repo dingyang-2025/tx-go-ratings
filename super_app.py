@@ -55,7 +55,7 @@ def submit_message(message, data, token):
         if now-st.session_state.get("last_intake_attempt",float("-inf")) < 5:
             raise SubmissionError("请稍等几秒再提交")
         st.session_state.last_intake_attempt=now
-        payload=validate(data["games"].get(gid),message.get("kind"),message.get("content"))
+        payload=validate(data["games"].get(gid),"auto",message.get("content"))
         number,duplicate=GitHubInbox(token).submit(payload)
         response.update(ok=True,receipt=number,message=("已收到相同棋谱" if duplicate else "投稿已收到")+"，待核验。收件编号 #"+str(number))
     except SubmissionError as exc:

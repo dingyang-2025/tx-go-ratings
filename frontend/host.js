@@ -130,11 +130,6 @@ function applyIntakeReceipt(receipt){
  else form.querySelector("button[type=submit]").disabled=false;
 }
 document.addEventListener("change",async ev=>{
- if(ev.target.id==="intake-kind"){
-  const sgf=ev.target.value==="sgf";$("#intake-file-label").hidden=!sgf;
-  $("#intake-content").value="";$("#intake-content").placeholder=sgf?"粘贴完整 SGF 棋谱":"https://h5.txwq.qq.com/txwqshare/index.html?...";
-  $("#intake-status").textContent="";$("#intake-form button").disabled=false;
- }
  if(ev.target.id==="intake-file"){
   const file=ev.target.files[0];if(!file)return;
   const status=$("#intake-status"),box=$("#intake-content");
@@ -148,10 +143,10 @@ document.addEventListener("input",ev=>{if(ev.target.id==="intake-content"&&!pend
 document.addEventListener("submit",ev=>{
  if(ev.target.id!=="intake-form")return;ev.preventDefault();
  if(pendingIntake){$("#intake-status").textContent="上一份投稿正在处理，请稍候。";return;}
- const gid=ev.target.dataset.game,g=games[gid],kind=$("#intake-kind").value,content=$("#intake-content").value.trim(),status=$("#intake-status");
+ const gid=ev.target.dataset.game,g=games[gid],content=$("#intake-content").value.trim(),status=$("#intake-status");
  if(!canIntake(g)||!content||new TextEncoder().encode(content).length>32768){status.textContent="请选择有效对局，并填写 32 KB 以内棋谱";return;}
  const seq="intake-"+Date.now()+"-"+Math.random().toString(36).slice(2);
  ev.target.querySelector("button").disabled=true;status.textContent="正在提交…";
  pendingIntake={seq,gid,timer:setTimeout(()=>{if(pendingIntake?.seq!==seq)return;pendingIntake=null;const f=$("#intake-form");if(f?.dataset.game===gid){$("#intake-status").textContent="暂未确认收件，可以重试。";f.querySelector("button").disabled=false;}},45000)};
- post("streamlit:setComponentValue",{dataType:"json",value:{seq,action:"submit_sgf",game_id:gid,kind,content}});
+ post("streamlit:setComponentValue",{dataType:"json",value:{seq,action:"submit_sgf",game_id:gid,content}});
 });
