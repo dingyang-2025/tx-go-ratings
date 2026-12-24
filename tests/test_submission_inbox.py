@@ -1,0 +1,51 @@
+import base64,json,unittest
+from submission_inbox import validate, can_submit, SubmissionError, GitHubInbox, API
+GAME={"id":"legacy-test","state":"已核验赛果","eligible":True,"p":"甲","q":"乙","win":"甲"}
+SGF="(;FF[4]GM[1]SZ[19]PB[甲]PW[乙];B[pd];W[dd])"
+URL="https://h5.txwq.qq.com/txwqshare/index.html?chessid=12345&boardsize=19"
+class IntakeTests(unittest.TestCase):
+ def test_valid_sgf(self):
+  data=validate(GAME,"sgf",SGF);self.assertEqual(data["content"],SGF)
+  self.assertEqual(data["digest"],validate(GAME,"sgf",SGF.replace("PB[甲]","PB[甲甲]"))["digest"])
+ def test_pass(self):
+  self.assertTrue(validate(GAME,"sgf","(;SZ[19];B[pd];W[];B[pp])"))
+ def test_legal_capture(self):
+  self.assertTrue(validate(GAME,"sgf","(;SZ[19];B[aa];W[ba];B[pp];W[ab])"))
+ def test_valid_link_and_equivalent_digest(self):
+  self.assertEqual(validate(GAME,"tencent",URL)["digest"],validate(GAME,"tencent",URL+"&title=abc")["digest"])
+ def test_ineligible(self):
+  for g in [None,{**GAME,"record":"x"},{**GAME,"state":"确认弃权"},{**GAME,"state":"轮空"},{**GAME,"eligible":False},{**GAME,"win":None}]:
+   with self.subTest(g=g),self.assertRaises(SubmissionError):validate(g,"sgf",SGF)
+ def test_invalid_sgfs(self):
+  for sgf in ["garbage","SGF 2 garbage","(;",SGF+" garbage",SGF+SGF,"(;SZ[9];B[aa])","(;GM[2]SZ[19];B[aa])","(;SZ[19])","(;SZ[19];B[tt];B[aa])","(;SZ[19];B[aa];W[aa])","(;SZ[19];B[zz])","(;SZ[19];B[aa][bb])","(;SZ[19];B[aa]W[bb])","(;SZ[19];B[aa];AB[bb])"]:
+   with self.subTest(sgf=sgf),self.assertRaises(SubmissionError):validate(GAME,"sgf",sgf)
+ def test_invalid_links(self):
+  for url in ["http"+URL[5:],URL.replace("h5.txwq.qq.com","evil.example"),URL.replace("h5.txwq.qq.com","h5.txwq.qq.com.evil.example"),URL.replace("h5.txwq.qq.com","evil@h5.txwq.qq.com"),URL.replace("h5.txwq.qq.com","h5.txwq.qq.com:443"),URL+"#frag",URL+"&chessid=12345",URL.replace("12345","%ZZ"),URL.replace("12345","abc"),URL.replace("/txwqshare/index.html","/other"),URL.replace("12345",""),URL.replace("12345","12345\n")]:
+   with self.subTest(url=url),self.assertRaises(SubmissionError):validate(GAME,"tencent",url)
+ def test_size_and_type(self):
+  for k,v in [("html",SGF),("sgf","x"*32769),("sgf",None),("sgf","\x00")]:
+   with self.subTest(k=k,v=str(v)[:10]),self.assertRaises(SubmissionError):validate(GAME,k,v)
+ def test_storage_receipt_and_dedupe(self):
+  items=[]; calls=[]
+  def transport(method,url,body=None):
+   self.assertTrue(url.startswith(API));calls.append(method)
+   if method=="GET":return items[:]
+   self.assertNotIn("@everyone",body["body"])
+   content=body["body"].split("```text\n")[1].split("\n```")[0]
+   self.assertEqual(json.loads(base64.b64decode(content))["content"],SGF.replace("甲]","甲@everyone]"))
+   issue={"number":1,"title":body["title"],"created_at":"2026-12-24T00:00:00Z"};items.append(issue);return issue
+  payload=validate(GAME,"sgf",SGF.replace("甲]","甲@everyone]"))
+  self.assertEqual(GitHubInbox("mock",transport).submit(payload),(1,False))
+  self.assertEqual(GitHubInbox("mock",transport).submit(payload),(1,True))
+  self.assertEqual(calls.count("POST"),1)
+ def test_failed_storage(self):
+  def transport(method,url,body=None):
+   return [] if method=="GET" else {"title":"bad"}
+  with self.assertRaises(SubmissionError):GitHubInbox("mock",transport).submit(validate(GAME,"sgf",SGF))
+ def test_no_token(self):
+  with self.assertRaises(SubmissionError):GitHubInbox("")
+ def test_existing_public_games_contract(self):
+  import gzip
+  from pathlib import Path
+  cat=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))
+  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2331)

@@ -2,12 +2,14 @@
 import gzip
 import hashlib
 import json
+import time
 from pathlib import Path
 
 import streamlit as st
 import streamlit.components.v1 as components
 
 from site_catalog import detail
+from submission_inbox import GitHubInbox, SubmissionError, validate
 
 ROOT = Path(__file__).resolve().parent
 FRONTEND = ROOT / "frontend"
@@ -31,16 +33,52 @@ def selected_game(gid, version, board_stamp):
     return detail(data["games"].get(gid))
 
 
+def intake_token():
+    try:
+        token = st.secrets.get("SGF_INBOX_TOKEN", "")
+        return token if isinstance(token, str) else ""
+    except Exception:
+        return ""
+
+
+def submit_message(message, data, token):
+    seq = message.get("seq")
+    gid = message.get("game_id")
+    response = {"seq":seq,"game_id":gid,"ok":False}
+    # Do not echo untrusted payload text, URLs, credentials or exception details.
+    try:
+        if not isinstance(gid,str) or len(gid)>128:
+            raise SubmissionError("对局编号不正确")
+        if not token:
+            raise SubmissionError("投稿暂未开放")
+        now=time.monotonic()
+        if now-st.session_state.get("last_intake_attempt",float("-inf")) < 5:
+            raise SubmissionError("请稍等几秒再提交")
+        st.session_state.last_intake_attempt=now
+        payload=validate(data["games"].get(gid),message.get("kind"),message.get("content"))
+        number,duplicate=GitHubInbox(token).submit(payload)
+        response.update(ok=True,receipt=number,message=("已收到相同棋谱" if duplicate else "投稿已收到")+"，待核验。收件编号 #"+str(number))
+    except SubmissionError as exc:
+        response["message"]=str(exc)
+    except Exception:
+        response["message"]="收件失败，请稍后重试（未确认收件）"
+    return response
+
+
 def site():
     st.html("""<style>header[data-testid="stHeader"],[data-testid="stToolbar"],footer{display:none}
     .stMainBlockContainer.block-container{max-width:none;padding:0}
     [data-testid="stCustomComponentV1"]{display:block;width:100%;border:none}
     </style>""")
     data, version = catalog()
+    token=intake_token()
     message = st.session_state.get("association_view")
-    if isinstance(message, dict) and message.get("seq") != st.session_state.get("handled"):
-        st.session_state.handled = message.get("seq")
-        route = message.get("route", {})
+    if (isinstance(message, dict) and isinstance(message.get("seq"),str)
+            and 0<len(message["seq"])<=64 and message["seq"]!=st.session_state.get("handled")):
+        st.session_state.handled = message["seq"]
+        if message.get("action")=="submit_sgf":
+            st.session_state["intake_receipt"] = submit_message(message,data,token)
+        route = message.get("route") if message.get("action")!="submit_sgf" else None
         if isinstance(route, dict) and all(isinstance(k,str) and isinstance(v,str) and len(v)<=500 for k,v in route.items()):
             st.session_state["local_route"] = route if message.get("browserHistory") else None
             if not message.get("browserHistory") and dict(st.query_params) != route:
@@ -54,6 +92,7 @@ def site():
     if route.get("page") in ("game","games") and route.get("id") in data["games"]:
         payload = selected_game(route["id"],version,(ROOT/"review_board.html").stat().st_mtime_ns)
     ui(version=version, route=route, ack=st.session_state.get("handled"), detail=payload,
+       intake=bool(token), intake_receipt=st.session_state.get("intake_receipt"),
        key="association_view", default=None)
 
 

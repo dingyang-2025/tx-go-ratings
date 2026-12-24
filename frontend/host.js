@@ -1,7 +1,7 @@
 "use strict";
 let browserHistory=false;
 try{browserHistory=top.location.origin===location.origin;}catch{}
-let loadedVersion, boot, awaiting="", detailAck="", detailCache=new Map();
+let loadedVersion, boot, awaiting="", detailAck="", detailCache=new Map(), pendingIntake=null;
 const post=(type,fields)=>parent.postMessage({isStreamlitMessage:true,type,...fields},"*");
 const ready=()=>post("streamlit:componentReady",{apiVersion:1});
 let heightTimer, pendingScroll=null;
@@ -78,6 +78,7 @@ window.addEventListener("message",async ev=>{
    });
   }
   await boot;
+  const intakeChanged=intakeEnabled!==Boolean(a.intake);intakeEnabled=Boolean(a.intake);
   if(awaiting && a.ack!==awaiting)return;
   awaiting="";
   if(a.detail){
@@ -89,9 +90,10 @@ window.addEventListener("message",async ev=>{
    const address=browserRoute();
    if(encoded(address)!==encoded(next)){go(address,true,false);return;}
   }
-  if(!$("#nav").children.length||encoded(next)!==encoded(route)){
+  if(intakeChanged||!$("#nav").children.length||encoded(next)!==encoded(route)){
    route=next;pendingScroll=0;render();
   }else mountBoard();
+  applyIntakeReceipt(a.intake_receipt);
  }catch(err){$("#app").innerHTML=empty("公开数据载入失败，请刷新重试。");console.error(err);}
 });
 document.addEventListener("click",ev=>{
@@ -115,4 +117,41 @@ document.addEventListener("change",ev=>{
  if(key==="changeEvent")delete next.changeRound;
  if(route.page==="games")delete next.id;
  go(next,false);pendingScroll=previousScroll;height();
+});
+
+function applyIntakeReceipt(receipt){
+ if(!receipt||!pendingIntake||receipt.seq!==pendingIntake.seq)return;
+ const request=pendingIntake;clearTimeout(request.timer);pendingIntake=null;
+ const form=$("#intake-form");
+ if(!form||form.dataset.game!==receipt.game_id)return;
+ const status=$("#intake-status");status.textContent=receipt.message||"未确认收件，请重试";
+ status.className=receipt.ok?"positive":"negative";
+ if(receipt.ok){form.querySelector("button[type=submit]").disabled=true;$("#intake-content").value="";}
+ else form.querySelector("button[type=submit]").disabled=false;
+}
+document.addEventListener("change",async ev=>{
+ if(ev.target.id==="intake-kind"){
+  const sgf=ev.target.value==="sgf";$("#intake-file-label").hidden=!sgf;
+  $("#intake-content").value="";$("#intake-content").placeholder=sgf?"粘贴完整 SGF 棋谱":"https://h5.txwq.qq.com/txwqshare/index.html?...";
+  $("#intake-status").textContent="";$("#intake-form button").disabled=false;
+ }
+ if(ev.target.id==="intake-file"){
+  const file=ev.target.files[0];if(!file)return;
+  const status=$("#intake-status"),box=$("#intake-content");
+  if(!file.name.toLowerCase().endsWith(".sgf")||file.size>32768){status.textContent="请选择不超过 32 KB 的 .sgf 文件";ev.target.value="";return;}
+  try{const bytes=await file.arrayBuffer();let value;try{value=new TextDecoder("utf-8",{fatal:true}).decode(bytes);}catch{value=new TextDecoder("gb18030",{fatal:true}).decode(bytes);}
+   if(!box.isConnected)return;box.value=value;status.textContent="文件已读取，请提交。";$("#intake-form button").disabled=false;
+  }catch{status.textContent="无法读取文件，请粘贴 SGF 文本。";}
+ }
+});
+document.addEventListener("input",ev=>{if(ev.target.id==="intake-content"&&!pendingIntake){$("#intake-form button").disabled=false;$("#intake-status").textContent="";}});
+document.addEventListener("submit",ev=>{
+ if(ev.target.id!=="intake-form")return;ev.preventDefault();
+ if(pendingIntake){$("#intake-status").textContent="上一份投稿正在处理，请稍候。";return;}
+ const gid=ev.target.dataset.game,g=games[gid],kind=$("#intake-kind").value,content=$("#intake-content").value.trim(),status=$("#intake-status");
+ if(!canIntake(g)||!content||new TextEncoder().encode(content).length>32768){status.textContent="请选择有效对局，并填写 32 KB 以内棋谱";return;}
+ const seq="intake-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+ ev.target.querySelector("button").disabled=true;status.textContent="正在提交…";
+ pendingIntake={seq,gid,timer:setTimeout(()=>{if(pendingIntake?.seq!==seq)return;pendingIntake=null;const f=$("#intake-form");if(f?.dataset.game===gid){$("#intake-status").textContent="暂未确认收件，可以重试。";f.querySelector("button").disabled=false;}},45000)};
+ post("streamlit:setComponentValue",{dataType:"json",value:{seq,action:"submit_sgf",game_id:gid,kind,content}});
 });

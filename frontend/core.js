@@ -1,7 +1,7 @@
 "use strict";
 const $ = sel => document.querySelector(sel);
 let catalog, games, people, events, allGames, allNames, stageKeys, listedNames;
-let route = {}, selectedDetail = null;
+let route = {}, selectedDetail = null, intakeEnabled = false;
 const all = "全部";
 const e = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):"—";
@@ -27,6 +27,7 @@ function gameLink(g,label,cls=""){
 }
 function personLink(name){return listedNames.has(name)?link(name,{page:"player",person:name,back:originRoute()}):e(name||"—");}
 function evtLink(g){return link(eventLabel(g.event),{page:"events",event:g.event});}
+function canIntake(g){return intakeEnabled && !g.record && ["已核验赛果","胜负已录"].includes(g.state) && !!g.win && (g.eligible || g.members?.length===4);}
 function gameStatus(g){return g.score?"已评分":g.record?"有谱未评":"无公开谱";}
 function selectField(label,key,choices,value){
  return '<label>'+e(label)+'<select data-filter="'+e(key)+'" aria-label="'+e(label)+'">'+opts(choices).map(([id,v])=>'<option value="'+e(id)+'" '+(String(value)===String(id)?"selected":"")+'>'+e(v)+'</option>').join("")+'</select></label>';
@@ -60,7 +61,7 @@ function gameRow(g,person=""){
  const names=g.members?.length===4?'联棋 · '+sides.map(s=>s.map(personLink).join(" / ")).join(" 对 "):person?personLink(opp):personLink(g.p)+" · "+personLink(g.q);
  return '<article class="row '+(route.id===g.id?"selected":"")+'"><div class="players">'+names+
  '</div><div class="context">'+(person?e(eventLabel(g.event)):evtLink(g))+'<small>'+e([when(g),g.round,g.board].filter(Boolean).join(" · "))+'</small></div><div class="end">'+
- (person?(g.record?gameLink(g,"复盘 ›"):""):gameLink(g,g.score?"复盘 ›":g.record?"回放 ›":"赛果详情 ›"))+'<small>'+e(result)+(g.state==="确认弃权"?" · 弃权":g.state==="轮空"?" · 轮空":"")+" · "+e(gameStatus(g))+(Number.isFinite(change)?" · "+delta(change):"")+'</small></div></article>';
+ (canIntake(g)?gameLink(g,"上传棋谱 ›"):person?(g.record?gameLink(g,"复盘 ›"):""):gameLink(g,g.score?"复盘 ›":g.record?"回放 ›":"赛果详情 ›"))+'<small>'+e(result)+(g.state==="确认弃权"?" · 弃权":g.state==="轮空"?" · 轮空":"")+" · "+e(gameStatus(g))+(Number.isFinite(change)?" · "+delta(change):"")+'</small></div></article>';
 }
 function rankTable(headers,rows){
  return '<div class="scroll"><table><thead><tr>'+headers.map(h=>'<th>'+e(h)+'</th>').join("")+'</tr></thead><tbody>'+
