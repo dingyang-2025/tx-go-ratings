@@ -150,6 +150,29 @@ class GitHubInbox:
         except (urllib.error.URLError,TimeoutError,ValueError,OSError):
             raise SubmissionError("收件箱暂不可用，请稍后重试（未确认收件）") from None
 
+    def pending_ids(self, games):
+        """Only expose existing eligible game IDs, never private issue contents."""
+        result=set()
+        for page in range(1,41):
+            items=self.request("GET",API+"?state=open&per_page=50&page="+str(page))
+            if not isinstance(items,list): raise SubmissionError("收件箱暂不可用")
+            for issue in items:
+                if "pull_request" in issue: continue
+                try:
+                    body=issue["body"]
+                    if "<!-- submission-v1 -->" not in body: continue
+                    raw=body.split("```text\n",1)[1].split("\n```",1)[0]
+                    payload=json.loads(base64.b64decode(raw,validate=True))
+                    gid=payload["game_id"]
+                    if not can_submit(games.get(gid)): continue
+                    if issue["title"]!="SGF投稿 "+payload["digest"]: continue
+                    if validate(games[gid],payload["kind"],payload["content"])!=payload: continue
+                    result.add(gid)
+                except (ValueError,TypeError,KeyError,IndexError,AttributeError):
+                    continue
+            if len(items)<50: return sorted(result)
+        raise SubmissionError("收件箱待整理")
+
     def submit(self,payload):
         title="SGF投稿 "+payload["digest"]
         day=dt.datetime.now(dt.timezone.utc).date().isoformat()

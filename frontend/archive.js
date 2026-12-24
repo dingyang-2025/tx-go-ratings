@@ -130,6 +130,7 @@ function gamePage(inList=false){
  if(g.leftTeam||g.rightTeam)out+='<p>'+e(g.leftTeam||"队伍未收录")+" 对 "+e(g.rightTeam||"队伍未收录")+'</p>';
  if(g.members?.length)out+=rankTable(["方","落子顺序","成员"],g.members.map(m=>[e(({B:"黑",W:"白"})[m.side]||m.side),e(m.ordinal),e(m.name_raw)]));
  if(g.record)out+='<div id="board-slot" data-id="'+e(g.id)+'"><p class="sub">读取本局棋谱…</p></div>';
+ else if(isPending(g))out+='<p id="pending-note" class="empty">棋谱已收到，等待管理员核验。核验通过后将开放回放，无需重复上传。</p>';
  else if(canIntake(g))out+=intakeForm(g);
  else out+=empty(g.state==="轮空"?"轮空记入赛程，没有实战棋谱。":"这局暂无公开棋谱，可查看赛果与参赛者。");
  out+='<details><summary>成绩与计分依据</summary><p>'+e(g.source?[g.source,g.sheet].filter(Boolean).join(" · "):"历史公开赛果")+'</p>'+

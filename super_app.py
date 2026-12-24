@@ -41,6 +41,13 @@ def intake_token():
         return ""
 
 
+@st.cache_data(ttl=30, max_entries=2, show_spinner=False)
+def pending_games(version, _token):
+    if not _token: return []
+    data, _ = catalog()
+    return GitHubInbox(_token).pending_ids(data["games"])
+
+
 def submit_message(message, data, token):
     seq = message.get("seq")
     gid = message.get("game_id")
@@ -57,6 +64,7 @@ def submit_message(message, data, token):
         st.session_state.last_intake_attempt=now
         payload=validate(data["games"].get(gid),"auto",message.get("content"))
         number,duplicate=GitHubInbox(token).submit(payload)
+        pending_games.clear()
         response.update(ok=True,receipt=number,message=("已收到相同棋谱" if duplicate else "投稿已收到")+"，待核验。收件编号 #"+str(number))
     except SubmissionError as exc:
         response["message"]=str(exc)
@@ -91,8 +99,16 @@ def site():
     payload = None
     if route.get("page") in ("game","games") and route.get("id") in data["games"]:
         payload = selected_game(route["id"],version,(ROOT/"review_board.html").stat().st_mtime_ns)
+    try:
+        pending = pending_games(version, token)
+        st.session_state["pending_games"] = pending
+    except Exception:
+        pending = st.session_state.get("pending_games", [])
+        receipt = st.session_state.get("intake_receipt")
+        if receipt and receipt.get("ok") and not data["games"].get(receipt["game_id"],{}).get("record"):
+            pending=sorted(set(pending)|{receipt["game_id"]})
     ui(version=version, route=route, ack=st.session_state.get("handled"), detail=payload,
-       intake=bool(token), intake_receipt=st.session_state.get("intake_receipt"),
+       intake=bool(token), pending_games=pending, intake_receipt=st.session_state.get("intake_receipt"),
        key="association_view", default=None)
 
 

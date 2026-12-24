@@ -80,6 +80,9 @@ window.addEventListener("message",async ev=>{
   await boot;
   const intakeChanged=intakeEnabled!==Boolean(a.intake);intakeEnabled=Boolean(a.intake);
   if(awaiting && a.ack!==awaiting)return;
+  const updatedPending=new Set(Array.isArray(a.pending_games)?a.pending_games:[]);
+  const pendingChanged=updatedPending.size!==pendingGames.size||[...updatedPending].some(id=>!pendingGames.has(id));
+  pendingGames=updatedPending;
   awaiting="";
   if(a.detail){
    detailCache.set(a.detail.id,a.detail);
@@ -90,10 +93,14 @@ window.addEventListener("message",async ev=>{
    const address=browserRoute();
    if(encoded(address)!==encoded(next)){go(address,true,false);return;}
   }
-  if(intakeChanged||!$("#nav").children.length||encoded(next)!==encoded(route)){
-   route=next;pendingScroll=0;render();
-  }else mountBoard();
   applyIntakeReceipt(a.intake_receipt);
+  if(pendingChanged||intakeChanged||!$("#nav").children.length||encoded(next)!==encoded(route)){
+   route=next;pendingScroll=pendingChanged&&!intakeChanged?scroller()?.scrollTop||0:0;render();
+  }else mountBoard();
+  if(a.intake_receipt?.ok&&a.intake_receipt.game_id===route.id&&pendingGames.has(route.id)){
+   const note=document.querySelector("#pending-note");
+   if(note)note.textContent=a.intake_receipt.message+"。核验通过后将开放回放，无需重复上传。";
+  }
  }catch(err){$("#app").innerHTML=empty("公开数据载入失败，请刷新重试。");console.error(err);}
 });
 document.addEventListener("click",ev=>{

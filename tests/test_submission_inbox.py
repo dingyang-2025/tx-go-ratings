@@ -65,3 +65,11 @@ class IntakeTests(unittest.TestCase):
    self.assertTrue(g.get("record"))
    self.assertFalse(can_submit(g))
    self.assertNotIn("score",g)
+
+ def test_pending_only_valid_unlinked_game_ids(self):
+  payload=validate(GAME,"sgf",SGF)
+  body="<!-- submission-v1 -->\n```text\n"+base64.b64encode(json.dumps(payload).encode()).decode()+"\n```"
+  issue={"title":"SGF投稿 "+payload["digest"],"body":body}
+  inbox=GitHubInbox("mock",lambda *_:[issue,issue,{"title":"bad","body":body},{"title":issue["title"],"body":"garbage"}])
+  self.assertEqual(inbox.pending_ids({GAME["id"]:GAME}),[GAME["id"]])
+  self.assertEqual(inbox.pending_ids({GAME["id"]:{**GAME,"record":"existing"}}),[])
