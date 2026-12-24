@@ -48,7 +48,15 @@ class IntakeTests(unittest.TestCase):
   import gzip
   from pathlib import Path
   cat=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))
-  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2296)
+  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2290)
+  # Six verified, unscored submissions are replayable and no longer accept duplicate submissions.
+  for line in (1660,1668,1678,1686,1699,1707):
+   g=cat["games"][f"legacy-3d92f12666145186-{line}"]
+   self.assertTrue(g.get("record"))
+   self.assertEqual(g["win"],"黄博阳")
+   self.assertTrue(g["eligible"])
+   self.assertFalse(can_submit(g))
+   self.assertNotIn("score",g)
 
  def test_auto_detection_preserves_dedup_and_validation(self):
   self.assertEqual(validate(GAME,"auto",SGF),validate(GAME,"sgf",SGF))
