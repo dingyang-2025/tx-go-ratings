@@ -20,7 +20,7 @@ class ReleaseContract(unittest.TestCase):
         for col in ("Player1","Player2","Winner"):
             frame[col]=frame[col].replace({"youngysu":"苏洋","mzwchen":"陈远腾","joshuaxchen":"陈翔"})
         baseline=calculate_ratings(frame,version="v2")
-        self.assertEqual(len(frame),2997)
+        self.assertEqual(len(frame),2990)
         for name,history in baseline.history.groupby("Name"):
             person=self.cat["people"][name]
             self.assertEqual(person["rating"],baseline.ratings[name])
@@ -31,9 +31,9 @@ class ReleaseContract(unittest.TestCase):
     def test_all_entities_and_status(self):
         with db() as conn:
             ids={r[0] for r in conn.execute("select game_id from game")}
-        self.assertEqual(len(ids),3002)
+        self.assertEqual(len(ids),2995)
         self.assertTrue(ids<=self.games.keys())
-        self.assertEqual(sum(g["eligible"] for g in self.games.values()),2997)
+        self.assertEqual(sum(g["eligible"] for g in self.games.values()),2990)
         for state,count in [("确认弃权",89),("轮空",35)]:
             rows=[g for g in self.games.values() if g["state"]==state]
             self.assertEqual(len(rows),count)
@@ -96,17 +96,25 @@ class ReleaseContract(unittest.TestCase):
             self.assertEqual(set(g["score"]["players"]),{m["name_raw"] for m in g["members"]})
             self.assertEqual(len(g["members"]),4)
         old=[g for g in self.games.values() if g["event"]!="第二届捉早杯"]
-        self.assertEqual(sum(g["eligible"] for g in old),2987)
+        self.assertEqual(sum(g["eligible"] for g in old),2980)
         self.assertEqual(sum(g["score"]["moves"] for g in old if g.get("score")),127177)
 
     def test_confirmed_identity_merge(self):
         self.assertEqual(len(self.cat["people"]["苏洋"]["games"]),65)
         self.assertNotIn("youngysu",self.cat["people"])
         self.assertEqual(sum(bool(g.get("score")) for g in self.games.values()),663)
-        self.assertEqual(sum(g["eligible"] for g in self.games.values()),2997)
+        self.assertEqual(sum(g["eligible"] for g in self.games.values()),2990)
         self.assertTrue(any(row.get("姓名")=="陈远腾" and row.get("原始姓名")=="mzwchen" for rows in self.cat["ranks"].values() for table in rows.values() for row in table))
 
     def test_published_subset(self):
-        self.assertEqual(len(self.games),3125)
+        self.assertEqual(len(self.games),3118)
         self.assertEqual(sum(g["score"]["moves"] for g in self.games.values() if g.get("score")),130341)
         self.assertEqual(len(self.cat["people"]["苏洋"]["games"]),65)
+
+    def test_no_same_event_pair_double_scoring(self):
+        from collections import Counter
+        keys=Counter((g['event'],tuple(sorted((g['p'],g['q'])))) for g in self.games.values() if g['eligible'])
+        self.assertFalse([k for k,v in keys.items() if v>1])
+        rows=[g for g in self.games.values() if g['event']=='tx-4-团体赛现场赛' and {g['p'],g['q']}=={'朱磊','王早'}]
+        self.assertEqual(len(rows),1)
+        self.assertEqual((rows[0]['round'],rows[0]['board'],rows[0]['date']),('冠亚军决赛','第1台','2017-12-17'))
