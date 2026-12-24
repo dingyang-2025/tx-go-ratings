@@ -48,7 +48,7 @@ class IntakeTests(unittest.TestCase):
   import gzip
   from pathlib import Path
   cat=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))
-  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2315)
+  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2310)
 
  def test_auto_detection_preserves_dedup_and_validation(self):
   self.assertEqual(validate(GAME,"auto",SGF),validate(GAME,"sgf",SGF))
@@ -81,7 +81,7 @@ class IntakeTests(unittest.TestCase):
   for gid in ('legacy-3d92f12666145186-2396', 'legacy-3d92f12666145186-2386', 'legacy-3d92f12666145186-2415', 'legacy-3d92f12666145186-2159', 'legacy-3d92f12666145186-2436', 'legacy-3d92f12666145186-2398', 'legacy-3d92f12666145186-2434', 'legacy-3d92f12666145186-2725'):
    self.assertTrue(games[gid].get("record"))
    self.assertNotIn("score",games[gid])
-  self.assertTrue(can_submit(games["legacy-3d92f12666145186-2419"]))
+  self.assertTrue(games["legacy-3d92f12666145186-2419"]["recordResultConflict"])
 
  def test_approved_third_submissions(self):
   import gzip
@@ -90,3 +90,14 @@ class IntakeTests(unittest.TestCase):
   for gid in ('legacy-3d92f12666145186-2665', 'legacy-3d92f12666145186-2156', 'legacy-3d92f12666145186-2184', 'legacy-3d92f12666145186-2442', 'legacy-3d92f12666145186-2176', 'legacy-3d92f12666145186-2146'):
    self.assertTrue(games[gid].get("record"))
    self.assertNotIn("score",games[gid])
+
+ def test_administrator_confirmed_official_result(self):
+  import gzip
+  from pathlib import Path
+  games=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))["games"]
+  for gid in ('legacy-3d92f12666145186-2676', 'legacy-3d92f12666145186-2696', 'legacy-3d92f12666145186-2190', 'legacy-3d92f12666145186-2419', 'legacy-3d92f12666145186-2389'):
+   self.assertTrue(games[gid].get("record"))
+   self.assertNotIn("score",games[gid])
+  for gid in ("legacy-3d92f12666145186-2419","legacy-3d92f12666145186-2190"):
+   self.assertTrue(games[gid]["recordResultConflict"])
+   self.assertEqual(games[gid]["win"],"高一君")

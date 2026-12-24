@@ -163,10 +163,11 @@ def snapshot(scores=None):
                     value=PERSON_ALIASES.get(value,value)
                     if value!=original: entry[field]=value;entry["原始姓名"]=original
                 ranks[key][row[1]].append(entry)
-        for row in conn.execute("""select game_id,record_id from game_record where sgf_text is not null
+        for row in conn.execute("""select game_id,record_id,validation from game_record where sgf_text is not null
                 and capture_status='已取得' and validation in
-                ('双方及胜者一致','双方及胜者一致_别名复核','唯一候选_胜者一致','多盘别名或繁简核对_双方胜者一致','赛事棋谱及参赛座次确认')"""):
+                ('双方及胜者一致','双方及胜者一致_别名复核','唯一候选_胜者一致','多盘别名或繁简核对_双方胜者一致','赛事棋谱及参赛座次确认','双方一致_正式赛果管理员确认')"""):
             games[row[0]]["record"]=row[1]
+            if row[2]=="双方一致_正式赛果管理员确认": games[row[0]]["recordResultConflict"]=True
     df=pd.read_csv(ROOT/"data_current.csv",keep_default_na=False)
     ids=[rating_keys[tuple(r)].popleft() for r in df.itertuples(index=False,name=None)]
     assert not any(rating_keys.values()) and len(ids)==len(set(ids))

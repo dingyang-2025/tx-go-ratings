@@ -126,6 +126,7 @@ function gamePage(inList=false){
   '<b>○ '+personLink(s.white)+' '+(g.win===s.white?"胜":"负")+'　<strong>'+num(s.players[s.white].score)+'</strong></b></div><small>全局发挥分 · '+s.moves+' 手</small>';
  }else out+='<h2>'+personLink(g.p)+'　对　'+personLink(g.q)+'</h2>';
  out+='<p>'+e(g.result||(g.win?g.win+"胜":g.state))+'　<span class="tag">'+e(gameStatus(g))+'</span></p>';
+ if(g.recordResultConflict)out+='<p class="sub">棋谱原始结果与正式赛果存在差异，赛事结果以管理员核验的记录为准。</p>';
  if(!g.eligible)out+='<p class="sub">'+e(g.state)+' · 不计入个人等级分'+(g.forfeit?" · 原表弃权方 "+e(g.forfeit):"")+'</p>';
  if(g.leftTeam||g.rightTeam)out+='<p>'+e(g.leftTeam||"队伍未收录")+" 对 "+e(g.rightTeam||"队伍未收录")+'</p>';
  if(g.members?.length)out+=rankTable(["方","落子顺序","成员"],g.members.map(m=>[e(({B:"黑",W:"白"})[m.side]||m.side),e(m.ordinal),e(m.name_raw)]));
