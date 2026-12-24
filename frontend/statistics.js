@@ -16,7 +16,7 @@ function opponents(g,name){return sidesOf(g).filter(side=>!side.includes(name)).
 function won(g,name){
  const sides=sidesOf(g),index=sides.findIndex(s=>s.includes(name));
  if(index<0||!g.win)return null;
- const winner=sides.findIndex((s,i)=>s.includes(g.win)||[g.p,g.q][i]===g.win||[g.leftTeam,g.rightTeam][i]===g.win);
+ const winner=sides.findIndex((s,i)=>s.includes(g.win)||[g.p,g.q][i]===g.win);
  return winner>=0?winner===index:null;
 }
 function statsSample(n,items){

@@ -77,11 +77,24 @@ def score_index():
                     join game using(game_id) where record_id=?""",(record,)).fetchone()
                 node = sgf.Sgf_game.from_bytes(row["sgf_text"].encode(),override_encoding="utf-8").get_root()
                 sides = [node.get("PB"), node.get("PW")]
-                assert set(sides)=={row["player1"],row["player2"]}
+                seats=data.get("seats") or sides
+                if data.get("seats"):
+                    sides=[row["player1"],row["player2"]]
+                    if len(seats)==4:
+                        members=[r[0] for r in conn.execute("select name_raw from archive_participant where archive_id=? order by ordinal",(row["game_id"],))]
+                        assert members==seats
+                    else:
+                        assert seats==sides
+                else:
+                    assert set(sides)=={row["player1"],row["player2"]}
                 assert len(data["audit"])==item["moves"] and row["game_id"] not in summary
                 players = {}
-                for i,name in enumerate(sides):
-                    audit=[a for a in data["audit"] if a["c"]=="BW"[i]]
+                for i,name in enumerate(seats):
+                    if len(seats)==4:
+                        audit=[a for a in data["audit"] if (a["i"]-1)%4==i]
+                        assert all(a["c"]=="BW"[i%2] for a in audit)
+                    else:
+                        audit=[a for a in data["audit"] if a["c"]=="BW"[i]]
                     side=data["players"][i]
                     def totals(key):
                         valid=[a[key] for a in audit if a.get(key) is not None]
@@ -89,7 +102,7 @@ def score_index():
                     players[name]={"score":side.get("score"),"first":totals("first"),"good":totals("good"),
                                    "loss":totals("l"),"difficulty":side.get("B"),
                                    "largeLoss":sum(a["l"]>5 for a in audit if a.get("l") is not None),
-                                   "stage":[pair[i].get("score") if pair[i] else None for pair in data["stage"][1:]]}
+                                   "stage":[pair[i].get("score") if pair[i] else None for pair in data["stage"][1:]] if len(seats)==2 else [None]*3}
                 summary[row["game_id"]]={"record":record,"analysis":ident,"moves":item["moves"],
                                           "black":sides[0],"white":sides[1],"players":players}
     return summary
@@ -141,7 +154,7 @@ def snapshot(scores=None):
                 ranks[key][row[1]].append(json.loads(row[2]))
         for row in conn.execute("""select game_id,record_id from game_record where sgf_text is not null
                 and capture_status='已取得' and validation in
-                ('双方及胜者一致','双方及胜者一致_别名复核','唯一候选_胜者一致','多盘别名或繁简核对_双方胜者一致')"""):
+                ('双方及胜者一致','双方及胜者一致_别名复核','唯一候选_胜者一致','多盘别名或繁简核对_双方胜者一致','赛事棋谱及参赛座次确认')"""):
             games[row[0]]["record"]=row[1]
     df=pd.read_csv(ROOT/"data_current.csv",keep_default_na=False)
     ids=[rating_keys[tuple(r)].popleft() for r in df.itertuples(index=False,name=None)]

@@ -16,14 +16,14 @@ function eventPage(){
    out+='<h2>'+family+'</h2><div class="grid">'+editions.map(k=>{
     const stages=orderedStages(stageKeys.filter(id=>editionKey(id)===k));
     return stageCard(stages[0],edition(stages[0])?'第'+edition(stages[0])+'届':eventLabel(stages[0]),
-      edition(stages[0])?[...new Set(stages.map(s=>shortEvent(s).startsWith("团体")?"团体赛":"个人赛"))].join(" · ")+"　查成绩":"已公开历史赛果 · 届次未标");
+      edition(stages[0])?[...new Set(stages.map(s=>shortEvent(s).startsWith("团体")?"团体赛":"个人赛"))].join(" · ")+"　查成绩":k==="第二届捉早杯"?"2026 · 团体赛":k==="捉早杯"?"2025 · 第一届":"已公开历史赛果");
    }).join("")+'</div>';
   }
   return out;
  }
  if(!own(events,id))return empty("未找到已公开的赛事。")+link("浏览历届",{page:"events"});
  const stages=orderedStages(stageKeys.filter(k=>editionKey(k)===editionKey(id)));
- const isTeam=shortEvent(id).startsWith("团体");
+ const isTeam=(shortEvent(id).startsWith("团体")||id==="第二届捉早杯");
  const tab=route.view==="rounds"?"rounds":"standings";
  let html=link("‹ 历届赛事",{page:"events"},"crumb")+'<h1>'+e(edition(id)?"第"+edition(id)+"届腾讯围棋大赛":eventLabel(id))+'</h1>'+
  '<div class="controls">'+selectField("赛制 / 阶段 / 组别","event",stages.map(k=>[k,shortEvent(k)]),id)+'</div>'+
@@ -119,7 +119,7 @@ function gamePage(inList=false){
  if(inList&&matchMedia("(min-width:761px)").matches)out+=link(route.collapse==="yes"?"展开列表":"收起列表",{...route,collapse:route.collapse==="yes"?null:"yes"},"crumb");
  if(g.members?.length===4){
   out+='<h2>联棋 · '+sidesOf(g).map(side=>side.map(personLink).join(" / ")).join(" 对 ")+'</h2>';
-  if(g.score)out+=rankTable(["落子者","发挥分"],Object.entries(g.score.players).map(([n,v])=>[personLink(n),num(v.score)]));
+  if(g.score)out+='<p>● 黑方 '+e(g.score.black)+'　○ 白方 '+e(g.score.white)+' · '+e(g.win)+'胜</p>'+rankTable(["落子者","发挥分"],Object.entries(g.score.players).map(([n,v])=>[personLink(n),num(v.score)]));
  }else if(g.score){
   const s=g.score;
   out+='<div class="board-head"><b>● '+personLink(s.black)+' '+(g.win===s.black?"胜":"负")+'　<strong>'+num(s.players[s.black].score)+'</strong></b>'+
@@ -128,7 +128,7 @@ function gamePage(inList=false){
  out+='<p>'+e(g.result||(g.win?g.win+"胜":g.state))+'　<span class="tag">'+e(gameStatus(g))+'</span></p>';
  if(!g.eligible)out+='<p class="sub">'+e(g.state)+' · 不计入个人等级分'+(g.forfeit?" · 原表弃权方 "+e(g.forfeit):"")+'</p>';
  if(g.leftTeam||g.rightTeam)out+='<p>'+e(g.leftTeam||"队伍未收录")+" 对 "+e(g.rightTeam||"队伍未收录")+'</p>';
- if(g.members?.length)out+=rankTable(["方","台次顺序","成员"],g.members.map(m=>[e(m.side),e(m.ordinal),e(m.name_raw)]));
+ if(g.members?.length)out+=rankTable(["方","落子顺序","成员"],g.members.map(m=>[e(({B:"黑",W:"白"})[m.side]||m.side),e(m.ordinal),e(m.name_raw)]));
  if(g.record)out+='<div id="board-slot" data-id="'+e(g.id)+'"><p class="sub">读取本局棋谱…</p></div>';
  else out+=empty(g.state==="轮空"?"轮空记入赛程，没有实战棋谱。":"这局暂无公开棋谱，可查看赛果与参赛者。");
  out+='<details><summary>成绩与计分依据</summary><p>'+e(g.source?[g.source,g.sheet].filter(Boolean).join(" · "):"历史公开赛果")+'</p>'+

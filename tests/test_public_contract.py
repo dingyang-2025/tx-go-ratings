@@ -18,7 +18,7 @@ class ReleaseContract(unittest.TestCase):
     def test_rating_history_matches_every_published_row(self):
         frame=pd.read_csv(ROOT/"data_current.csv").assign(Date=lambda f:pd.to_datetime(f.Date))
         baseline=calculate_ratings(frame,version="v2")
-        self.assertEqual(len(frame),3016)
+        self.assertEqual(len(frame),3026)
         for name,history in baseline.history.groupby("Name"):
             person=self.cat["people"][name]
             self.assertEqual(person["rating"],baseline.ratings[name])
@@ -29,9 +29,9 @@ class ReleaseContract(unittest.TestCase):
     def test_all_entities_and_status(self):
         with db() as conn:
             ids={r[0] for r in conn.execute("select game_id from game")}
-        self.assertEqual(len(ids),3017)
+        self.assertEqual(len(ids),3031)
         self.assertTrue(ids<=self.games.keys())
-        self.assertEqual(sum(g["eligible"] for g in self.games.values()),3016)
+        self.assertEqual(sum(g["eligible"] for g in self.games.values()),3026)
         for state,count in [("确认弃权",90),("轮空",35)]:
             rows=[g for g in self.games.values() if g["state"]==state]
             self.assertEqual(len(rows),count)
@@ -52,13 +52,14 @@ class ReleaseContract(unittest.TestCase):
 
     def test_analysis_reference_and_slim_payload(self):
         scored=[g for g in self.games.values() if g.get("score")]
-        self.assertEqual(len(scored),663)
-        self.assertEqual(sum(g["score"]["moves"] for g in scored),130141)
+        self.assertEqual(len(scored),677)
+        self.assertEqual(sum(g["score"]["moves"] for g in scored),133305)
         for g in scored:
             s=g["score"]
             self.assertEqual({s["black"],s["white"]},{g["p"],g["q"]})
             self.assertEqual(s["record"],g["record"])
-            self.assertEqual(sum(p["loss"][1] for p in s["players"].values()),s["moves"])
+            valid=sum(p["loss"][1] for p in s["players"].values())
+            self.assertEqual(valid,s["moves"]-(1 if s["analysis"]=="cup2026-pair-04" else 0))
         payload=json.dumps(self.cat,ensure_ascii=False)
         for private in ["sgf_text","raw_json","chessid","Mobile Documents","file://","HumanSL","云盘"]:
             self.assertNotIn(private,payload)
@@ -77,3 +78,21 @@ class ReleaseContract(unittest.TestCase):
         for g in self.games.values():
             if g.get("score"):
                 self.assertGreater(manifest[g["score"]["analysis"]]["visits"],0)
+
+    def test_current_tournament_and_retained_release(self):
+        current=[g for g in self.games.values() if g["event"]=="第二届捉早杯"]
+        self.assertEqual(len(current),14)
+        self.assertEqual(sum(g["eligible"] for g in current),10)
+        self.assertEqual(sum(bool(g.get("score")) for g in current),14)
+        self.assertEqual({g["competitionYear"] for g in current},{2026})
+        self.assertEqual(len({(g["round"],g["board"],g["leftTeam"],g["rightTeam"]) for g in current}),14)
+        singles=[g for g in current if g["eligible"]]
+        self.assertTrue(all(set(g["rating"])=={g["p"],g["q"]} and all(v[3]==.5 for v in g["rating"].values()) for g in singles))
+        for g in current:
+            if g["eligible"]: continue
+            self.assertNotIn("rating",g)
+            self.assertEqual(set(g["score"]["players"]),{m["name_raw"] for m in g["members"]})
+            self.assertEqual(len(g["members"]),4)
+        old=[g for g in self.games.values() if g["event"]!="第二届捉早杯"]
+        self.assertEqual(sum(g["eligible"] for g in old),3016)
+        self.assertEqual(sum(g["score"]["moves"] for g in old if g.get("score")),130141)

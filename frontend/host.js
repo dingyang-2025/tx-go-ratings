@@ -1,4 +1,6 @@
 "use strict";
+let browserHistory=false;
+try{browserHistory=top.location.origin===location.origin;}catch{}
 let loadedVersion, boot, awaiting="", detailAck="", detailCache=new Map();
 const post=(type,fields)=>parent.postMessage({isStreamlitMessage:true,type,...fields},"*");
 const ready=()=>post("streamlit:componentReady",{apiVersion:1});
@@ -11,17 +13,28 @@ function render(){
  $("#app").innerHTML=(screens[page]||rankPage)();
  mountBoard();
 }
-function go(next,restore=true){
+function go(next,restore=true,writeAddress=true){
  const pane=$("#results-list");
  if(pane)sessionStorage.setItem("pane:"+encoded({...route,id:null,collapse:null}),String(pane.scrollTop));
  sessionStorage.setItem("scroll:"+encoded(route),String(window.scrollY));
- route=clean(next);awaiting=String(Date.now())+Math.random();render();
+ route=clean(next);
+ if(browserHistory&&writeAddress){
+  const url=new URL(top.location.href);url.search=encoded(route);
+  if(url.href!==top.location.href)top.history.pushState(top.history.state,"",url);
+ }
+ awaiting=String(Date.now())+Math.random();render();
  const target=restore?Number(sessionStorage.getItem("scroll:"+encoded(route))||0):0;
  window.scrollTo(0,target);
  const list=$("#results-list");
  if(list&&restore)list.scrollTop=Number(sessionStorage.getItem("pane:"+encoded({...route,id:null,collapse:null}))||0);
- post("streamlit:setComponentValue",{dataType:"json",value:{seq:awaiting,route}});
+ post("streamlit:setComponentValue",{dataType:"json",value:{seq:awaiting,route,browserHistory}});
 }
+function browserRoute(){
+ const r=Object.fromEntries(new URLSearchParams(top.location.search));
+ if(r.source&&catalog.sources[r.source])return {page:"game",id:catalog.sources[r.source]};
+ return r;
+}
+if(browserHistory)top.addEventListener("popstate",()=>{if(catalog)go(browserRoute(),true,false);});
 window.addEventListener("message",async ev=>{
  if(ev.source!==parent||ev.data?.type!=="streamlit:render")return;
  const a=ev.data.args;
@@ -43,6 +56,10 @@ window.addEventListener("message",async ev=>{
    while(detailCache.size>2)detailCache.delete(detailCache.keys().next().value);
   }
   const next=clean(a.route||{});
+  if(browserHistory&&!$("#nav").children.length){
+   const address=browserRoute();
+   if(encoded(address)!==encoded(next)){go(address,true,false);return;}
+  }
   if(!$("#nav").children.length||encoded(next)!==encoded(route)){
    route=next;render();window.scrollTo(0,Number(sessionStorage.getItem("scroll:"+encoded(route))||0));
   }else mountBoard();
