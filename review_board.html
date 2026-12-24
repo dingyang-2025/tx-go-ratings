@@ -6,6 +6,8 @@ nav,.switches{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}button,label{fon
 table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}td,th{padding:5px;border-bottom:1px solid #dce5df}summary{cursor:pointer;padding:12px 0;font-weight:600}#chart{width:100%;height:128px;touch-action:pan-y;cursor:crosshair}.chartbox{margin-top:12px}.readout{display:flex;justify-content:space-between;font-weight:650}details{margin:6px 0}#v32 p{overflow-wrap:anywhere}@media(max-width:680px){main{display:block}aside{margin-top:12px}.switches{margin-top:4px}.switches label{flex:1;text-align:center}nav button{padding:0 2px}.metrics{grid-template-columns:repeat(2,1fr)}}
 aside{border-top:3px solid #27684e;padding-top:4px}
 #board{border:1px solid #bb945d}
+#variation{margin:8px 0;padding:10px;border:1px solid #a7bcae;border-radius:9px;background:#edf5ed}#variation[hidden]{display:none}.pvhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.pvhead button{flex:0 0 auto;min-height:36px;padding:4px 12px}#pvMoves{font-size:12px;color:#486355;max-height:74px;overflow:auto;margin:5px 0}.legend{display:flex;gap:5px 9px;flex-wrap:wrap;font-size:12px;margin:6px 0}.legend span:before{content:'';display:inline-block;width:10px;height:10px;border-radius:100%;background:var(--color);margin-right:3px}#cand button{min-height:38px;background:white;border:0;text-align:left;padding:3px;color:inherit;width:100%;white-space:nowrap}#cand tr.active{background:#e4f1e4;outline:1px solid #679564}#cand .badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;color:white;border-radius:50%;margin-right:4px;font-weight:bold;font-size:12px}#cand .badge svg{width:18px;height:18px}#cand small{display:block;font-size:10px;color:#687d6f;line-height:1.25}#cand td{font-size:13px;padding:4px 3px}#cand td:first-child{min-width:96px}#pv{font-size:12px}.candinfo{font-size:12px;line-height:1.5;color:#526a5c}
+@media(max-width:680px){#cand td{font-size:12px}#cand .badge{width:22px;height:22px}#variation nav{margin:4px 0}.pvhead strong{font-size:13px}}
 #chart{height:160px;display:block}
 small,.muted{font-size:13px;color:#455950}
 .switches label:has(:checked){background:#e9f2ed;border-color:#72a68c}
@@ -13,9 +15,9 @@ small,.muted{font-size:13px;color:#455950}
 #empty:empty{display:none}
 @media(max-width:680px){aside{border-top-width:1px}.switches label{min-height:46px}}
 @media(max-width:680px){nav,.switches{margin:4px 0}input[type=range]{min-height:26px}.switches label{padding:5px;min-height:36px}.chartbox{margin-top:4px}#chart{height:110px}aside{margin-top:4px}#kata h3{display:none}.metrics .metric{padding:4px 8px}}
-</style><main><section><canvas id="board" role="img"></canvas><nav aria-label="棋谱导航"><button id="start">开局</button><button id="prev">前一手</button><button id="next">后一手</button><button id="end">末手</button></nav><div class="readout"><span id="turn"></span><span id="move"></span></div><input id="slider" aria-label="定位手数" type="range" min="0" value="0"></section>
+</style><main><section><canvas id="board" role="img"></canvas><div id="variation" hidden><div class="pvhead"><strong id="pvState"></strong><button id="restore">返回实战</button></div><p id="pvMoves"></p><nav aria-label="变化导航"><button id="pvStart">起点</button><button id="pvPrev">上一步</button><button id="pvNext">下一步</button><button id="pvAll">完整变化</button></nav></div><nav aria-label="棋谱导航"><button id="start">开局</button><button id="prev">前一手</button><button id="next">后一手</button><button id="end">末手</button></nav><div class="readout"><span id="turn"></span><span id="move"></span></div><input id="slider" aria-label="定位手数" type="range" min="0" value="0"></section>
 <aside><div class="switches"><label><input type="checkbox" id="showK" checked> KataGo</label><label><input type="checkbox" id="showV" checked> 评分</label></div><p id="empty"></p>
-<div id="kata"><h3>局面评估</h3><div class="metrics" id="rootStats"></div><div class="chartbox"><canvas id="chart" tabindex="0" aria-label="黑方胜率与目差曲线，点击或使用左右方向键定位"></canvas><small>绿线看左轴黑胜率，棕色虚线看右轴黑目差。点按曲线定位手数。</small></div><details><summary id="candTitle"></summary><table><thead><tr><th>盘标 / 候选</th><th>黑胜率</th><th>黑目差</th><th>候选目损¹</th></tr></thead><tbody id="cand"></tbody></table><small>¹ 目损为当前行棋方相对一选的预计损失。</small><p id="pv"></p></details></div>
+<div id="kata"><h3>局面评估</h3><div class="metrics" id="rootStats"></div><div class="chartbox"><canvas id="chart" tabindex="0" aria-label="黑方胜率与目差曲线，点击或使用左右方向键定位"></canvas><small>绿线看左轴黑胜率，棕色虚线看右轴黑目差。点按曲线定位手数。</small></div><details open><summary id="candTitle"></summary><div class="legend"><span style="--color:#008600">一选</span><span style="--color:#77bd00">≤0.5目</span><span style="--color:#ffba00">0.5–1.5目</span><span style="--color:#dc740e">1.5–3目</span><span style="--color:#bc2726">>3目</span></div><table><thead><tr><th>候选 · 搜索</th><th>黑胜率</th><th>黑目差</th><th>候选目损</th></tr></thead><tbody id="cand"></tbody></table><div class="candinfo">王冠为AI一选，👍为实战上一手命中一选。点击棋盘推荐点或候选行预演。目损是当前行棋方相对一选的估算差距；低搜索候选仅供参考。</div><p id="pv"></p></details></div>
 <div id="v32"><h3>逐手评分</h3><p id="tag"></p><div class="metrics" id="auditStats"></div><details><summary>双方发挥与阶段分</summary><div id="stages"></div><small>分数沿用本局评分摘要，缺项显示为「—」。</small></details></div></aside></main>
 <script id="payload" type="application/json">__REVIEW_DATA__</script><script>
 const {frames,analysis}=JSON.parse(document.getElementById('payload').textContent);
@@ -25,28 +27,62 @@ function number(v,d=2){return Number.isFinite(v)?v.toFixed(d):'—'}
 function percent(v){return Number.isFinite(v)?(v*100).toFixed(1)+'%':'—'}
 function metric(parent,title,value){const box=document.createElement('div');box.className='metric';const caption=document.createElement('span'),val=document.createElement('strong');caption.textContent=title;val.textContent=value;box.append(caption,val);parent.append(box)}
 function surface(canvas,h){const w=canvas.clientWidth;if(!w)return null;const dpr=Math.min(window.devicePixelRatio||1,3);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);return [ctx,w]}
-function board(){const canvas=el('board'),frame=frames[turn],size=frame.stones.length,box=surface(canvas,canvas.clientWidth);if(!box)return;const [c,w]=box,margin=w*.061,d=(w-2*margin)/(size-1);const xy=i=>margin+i*d;c.fillStyle='#e4bb7a';c.fillRect(0,0,w,w);c.strokeStyle='#74512c';c.lineWidth=.8;
-c.textAlign='center';c.textBaseline='middle';c.font=Math.max(9,Math.min(14,d*.5))+'px system-ui';for(let i=0;i<size;i++){const p=xy(i);c.beginPath();c.moveTo(p,margin);c.lineTo(p,w-margin);c.moveTo(margin,p);c.lineTo(w-margin,p);c.stroke();c.fillStyle='#4e391f';c.fillText(letters[i],p,margin*.42);c.fillText(String(size-i),margin*.43,p)}
-const stars=size===19?[3,9,15]:size===13?[3,6,9]:size===9?[2,4,6]:[];for(const x of stars)for(const y of stars){c.beginPath();c.arc(xy(x),xy(y),d*.11,0,Math.PI*2);c.fill()}
-frame.stones.forEach((row,y)=>Array.from(row).forEach((v,x)=>{if(v==='.')return;c.beginPath();c.arc(xy(x),xy(y),d*.46,0,Math.PI*2);c.fillStyle=v==='b'?'#202724':'#fffdf6';c.fill();c.strokeStyle=v==='b'?'#101310':'#947e60';c.stroke()}));
-if(frame.last){const [x,y]=frame.last;c.strokeStyle=frame.color==='b'?'#fff':'#a64229';c.lineWidth=2;c.beginPath();c.arc(xy(x),xy(y),d*.19,0,Math.PI*2);c.stroke()}
-const markers = activeCandidates();
-let drawn = 0;
-markers.forEach((candidate, i) => {
-  const point = /^([A-HJ-Z])([1-9][0-9]?)$/.exec(candidate.move);
-  if (!point) return;
-  const x = letters.indexOf(point[1]), y = size - Number(point[2]);
-  if (x < 0 || x >= size || y < 0 || y >= size || frame.stones[y][x] !== '.') return;
-  c.beginPath(); c.arc(xy(x), xy(y), d*.45, 0, Math.PI*2);
-  c.fillStyle = i === 0 ? '#07583f' : '#325679'; c.fill();
-  c.lineWidth = 1; c.strokeStyle = 'white'; c.stroke();
-  c.fillStyle = 'white'; c.font = 'bold '+Math.max(10,d*.6)+'px system-ui';
-  c.fillText(String(i+1), xy(x), xy(y));
-  drawn++;
-});
-canvas.dataset.markers = drawn;
-canvas.setAttribute('aria-label','围棋棋盘，第 '+turn+' 手，'+drawn+' 个候选标记');
+const palette=['#008600','#77bd00','#ffba00','#dc740e','#bc2726'];
+const names=['AI一选','近似等价','略有损失','明显损失','差距较大'];
+let branch=null, hitTargets=[];
+const point=(m,size)=>{const q=/^([A-HJ-Z])([1-9][0-9]?)$/.exec(m||'');if(!q)return null;let x=letters.indexOf(q[1]),y=size-Number(q[2]);return x>=0&&x<size&&y>=0&&y<size?[x,y]:null};
+const colorBand=(v,i)=>{if(i===0)return 0;const l=candidateLoss(v);return !Number.isFinite(l)?-1:l<=.5?1:l<=1.5?2:l<=3?3:4};
+function candidateLoss(v){const p=analysis.positions[turn],best=p.candidates[0]?.scoreLead;return Number.isFinite(v.scoreLead)&&Number.isFinite(best)?Math.max(0,(p.color==='B'?1:-1)*(best-v.scoreLead)):NaN}
+function stepsFor(pv,frame,color,previous){
+ const n=frame.stones.length, cells=frame.stones.join('').split(''), labels={}, result=[];
+ let prior=previous?.stones.join('')??null;
+ function neighbors(i){let r=[];if(i%n)r.push(i-1);if(i%n<n-1)r.push(i+1);if(i>=n)r.push(i-n);if(i<n*(n-1))r.push(i+n);return r}
+ function group(a,i){let stones=[i],seen=new Set(stones),lib=false;for(let j=0;j<stones.length;j++){for(let p of neighbors(stones[j])){if(a[p]==='.')lib=true;else if(a[p]===a[i]&&!seen.has(p)){seen.add(p);stones.push(p)}}}return {stones,lib}}
+ let a=cells,next=color.toLowerCase();
+ for(const m of pv){
+  const before=a.join(''), b=a.slice(), q=point(m,n);
+  if((m||'').toLowerCase()==='pass'){prior=null;result.push({stones:b.join(''),labels:{...labels},move:m});next=next==='b'?'w':'b';continue}
+  if(!q)break;
+  let i=q[1]*n+q[0];if(b[i]!=='.')break;b[i]=next;
+  for(const j of neighbors(i)){if(b[j]!=='.'&&b[j]!==next){const g=group(b,j);if(!g.lib)g.stones.forEach(k=>b[k]='.')}}
+  if(!group(b,i).lib||b.join('')===prior)break;
+  for(const k of Object.keys(labels))if(b[k]!==a[k])delete labels[k];
+  labels[i]=result.length+1;
+  prior=before;a=b;result.push({stones:b.join(''),labels:{...labels},move:m});next=next==='b'?'w':'b';
+ }
+ return result;
 }
+function crown(c,x,y,d){c.save();c.translate(x,y);c.scale(d/30,d/30);c.fillStyle='#fff';c.beginPath();c.moveTo(-9,-5);c.lineTo(-4,0);c.lineTo(0,-9);c.lineTo(4,0);c.lineTo(9,-5);c.lineTo(7,7);c.lineTo(-7,7);c.closePath();c.fill();c.fillRect(-7,9,14,1.5);c.restore()}
+function board(){const canvas=el('board'),frame=frames[turn],size=frame.stones.length,box=surface(canvas,canvas.clientWidth);if(!box)return;const [c,w]=box,margin=w*.061,d=(w-2*margin)/(size-1),xy=i=>margin+i*d;hitTargets=[];
+ const bg=c.createLinearGradient(0,0,w,0);bg.addColorStop(0,'#d4a356');bg.addColorStop(.45,'#e7bc73');bg.addColorStop(1,'#cfa050');c.fillStyle=bg;c.fillRect(0,0,w,w);c.strokeStyle='#322512';c.lineWidth=1.05;
+ c.textAlign='center';c.textBaseline='middle';c.font=Math.max(9,Math.min(14,d*.5))+'px system-ui';for(let i=0;i<size;i++){const p=xy(i);c.beginPath();c.moveTo(p,margin);c.lineTo(p,w-margin);c.moveTo(margin,p);c.lineTo(w-margin,p);c.stroke();c.fillStyle='#4e391f';c.fillText(letters[i],p,margin*.42);c.fillText(String(size-i),margin*.43,p)}
+ const stars=size===19?[3,9,15]:size===13?[3,6,9]:size===9?[2,4,6]:[];for(const x of stars)for(const y of stars){c.beginPath();c.arc(xy(x),xy(y),d*.11,0,Math.PI*2);c.fillStyle='#322512';c.fill()}
+ const state=branch?.step?branch.steps[branch.step-1]:null, stones=state?.stones||frame.stones.join('');
+ for(let i=0;i<stones.length;i++){const v=stones[i];if(v==='.')continue;const x=xy(i%size),y=xy(Math.floor(i/size)),r=d*.46,grad=c.createRadialGradient(x-r*.35,y-r*.45,r*.08,x,y,r);
+  if(v==='b'){grad.addColorStop(0,'#4d4e49');grad.addColorStop(.55,'#171918');grad.addColorStop(1,'#060807')}else{grad.addColorStop(0,'#fffef4');grad.addColorStop(.7,'#dfdfd1');grad.addColorStop(1,'#b5b5a9')}
+  c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=grad;c.fill();c.lineWidth=.7;c.strokeStyle=v==='b'?'#101310':'#947e60';c.stroke();
+  if(state?.labels[i]){c.font='bold '+Math.max(10,d*.55)+'px system-ui';c.fillStyle=v==='b'?'white':'#1d3027';c.fillText(String(state.labels[i]),x,y)}
+ }
+ let hit=false;
+ if(frame.last&&!branch){const [x,y]=frame.last;hit=!!(analysis&&el('showK').checked&&analysis.audit?.[turn-1]?.first);if(hit){c.beginPath();c.arc(xy(x),xy(y),d*.37,0,Math.PI*2);c.fillStyle='#008600';c.fill();c.strokeStyle='white';c.lineWidth=1.2;c.stroke();c.font=Math.max(11,d*.56)+'px system-ui';c.fillText('👍',xy(x),xy(y))}else{c.font='bold '+Math.max(10,d*.48)+'px system-ui';c.fillStyle=frame.color==='b'?'#ffdf38':'#a4441c';c.fillText(String(turn),xy(x),xy(y))}}
+ canvas.dataset.firstHit=hit?'true':'false';let drawn=0;
+ if(!branch)activeCandidates().forEach((candidate,i)=>{const q=point(candidate.move,size);if(!q||frame.stones[q[1]][q[0]]!=='.')return;const [x,y]=q, b=colorBand(candidate,i),px=xy(x),py=xy(y);c.beginPath();c.arc(px,py,d*.45,0,Math.PI*2);c.fillStyle=palette[b]||'#788078';c.fill();c.lineWidth=1.4;c.strokeStyle='white';c.setLineDash(i===0?[]:[3,2]);c.stroke();c.setLineDash([]);if(i===0)crown(c,px,py,d);else{c.fillStyle=b===2?'#312900':'white';c.font='bold '+Math.max(9,d*.42)+'px system-ui';c.fillText(Number.isFinite(candidateLoss(candidate))?candidateLoss(candidate).toFixed(1):'?',px,py)}hitTargets.push({i,x:px,y:py,r:d*.53});drawn++});
+ canvas.dataset.markers=drawn;canvas.dataset.variation=branch?String(branch.step):'';canvas.style.cursor=drawn?'pointer':'default';canvas.setAttribute('aria-label','围棋棋盘，第 '+turn+' 手，'+drawn+' 个候选标记'+(branch?'，变化 '+branch.step+' 手':'')+(hit?'，上一手命中一选':''));
+}
+function choose(i){const v=activeCandidates()[i];if(!v)return;const pv=Array.isArray(v.pv)&&v.pv.length?v.pv:[v.move];if(pv[0]!==v.move)return;
+ const steps=stepsFor(pv,frames[turn],analysis.positions[turn].color,turn>0?frames[turn-1]:null);
+ if(!steps.length){el('pv').textContent='该候选暂无可重放的合法变化。';return}
+ branch={i,steps,step:1,move:v.move,truncated:steps.length<pv.length};renderBranch();board();
+}
+function renderBranch(){
+ const visible=!!branch;el('variation').hidden=!visible;el('cand').querySelectorAll('tr').forEach((row,i)=>{row.classList.toggle('active',visible&&branch.i===i);row.querySelector('button')?.setAttribute('aria-pressed',String(visible&&branch.i===i))});
+ if(!visible){el('move').textContent=turn?(frames[turn].color==='b'?'黑 ':'白 ')+(frames[turn].move||'停着'):'开局';return}
+ el('move').textContent='变化预演 · '+branch.move;el('pvState').textContent='第 '+(turn+1)+' 手 · '+branch.move+' 变化 '+branch.step+' / '+branch.steps.length;
+ el('pvMoves').textContent=branch.steps.map((s,i)=>(i===branch.step-1?'【':'')+(i+1)+'.'+s.move+(i===branch.step-1?'】':'')).join('  ')+(branch.truncated?'（仅显示可验证的变化前缀）':'');
+ el('pvStart').disabled=el('pvPrev').disabled=branch.step===0;el('pvNext').disabled=el('pvAll').disabled=branch.step===branch.steps.length;
+}
+function branchStep(n){if(!branch)return;branch.step=Math.max(0,Math.min(branch.steps.length,n));renderBranch();board()}
+function restore(){branch=null;renderBranch();board()}
 function activeCandidates() {
   if (!analysis || !el('showK').checked || turn === last) return [];
   return analysis.positions[turn]?.candidates || [];
@@ -83,8 +119,8 @@ function curve(){
   c.setLineDash([]);c.strokeStyle='#20372a';c.beginPath();c.moveTo(x(turn),top);c.lineTo(x(turn),bottom);c.stroke();
 }
 function cells(row,values){for(const v of values){const td=document.createElement('td');td.textContent=v;row.append(td)}}
-function update(value){turn=Math.max(0,Math.min(last,Number(value)));el('slider').value=turn;const frame=frames[turn];el('turn').textContent='第 '+turn+' / '+last+' 手';el('move').textContent=turn?(frame.color==='b'?'黑 ':'白 ')+(frame.move||'停着'):'开局';el('start').disabled=el('prev').disabled=!turn;el('end').disabled=el('next').disabled=turn===last;board();
-const showK=!!analysis&&el('showK').checked,showV=!!analysis&&el('showV').checked;el('kata').hidden=!showK;el('v32').hidden=!showV;el('empty').textContent=analysis?'':'此局暂无已匹配的分析。';if(!analysis)return;
+function update(value){branch=null;turn=Math.max(0,Math.min(last,Number(value)));el('slider').value=turn;const frame=frames[turn];el('turn').textContent='第 '+turn+' / '+last+' 手';el('move').textContent=turn?(frame.color==='b'?'黑 ':'白 ')+(frame.move||'停着'):'开局';el('start').disabled=el('prev').disabled=!turn;el('end').disabled=el('next').disabled=turn===last;board();
+const showK=!!analysis&&el('showK').checked,showV=!!analysis&&el('showV').checked;el('kata').hidden=!showK;el('v32').hidden=!showV;el('empty').textContent=analysis?'':'此局暂无已匹配的分析。';if(!analysis){renderBranch();return;}
 if(showK){
   const pos=analysis.positions[turn], candidates=activeCandidates();
   el('rootStats').replaceChildren();
@@ -97,13 +133,16 @@ if(showK){
   candidates.forEach((v,i)=>{
     const best=candidates[0].scoreLead;
     const loss=Number.isFinite(v.scoreLead)&&Number.isFinite(best)?(pos.color==='B'?1:-1)*(best-v.scoreLead):NaN;
-    cells(el('cand').insertRow(),[(i+1)+' · '+v.move,percent(v.winrate),number(v.scoreLead),number(Math.max(0,loss))]);
+    const row=el('cand').insertRow(),cell=row.insertCell(),btn=document.createElement('button'),badge=document.createElement('span'),b=colorBand(v,i);badge.className='badge';badge.style.background=palette[b]||'#788078';if(b===2)badge.style.color='#312900';
+    if(i===0)badge.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 L8 12 L12 4 L16 12 L21 8 L19 18 H5 Z M5 20 H19" fill="white" stroke="white" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>';else badge.textContent=String(i+1);
+    const title=document.createElement('strong');title.textContent=v.move;const tiny=document.createElement('small');tiny.textContent=(Number.isFinite(v.visits)?v.visits:'—')+' visits · '+(v.pv?.length||1)+'手'+(v.visits<20?' · 低搜索':'');
+    btn.append(badge,title,tiny);btn.setAttribute('aria-label',v.move+' '+(names[b]||'候选')+'，查看变化');btn.onclick=()=>choose(i);cell.append(btn);cells(row,[percent(v.winrate),number(v.scoreLead),number(Math.max(0,loss))]);
   });
-  const pv=candidates[0]?.pv;
-  el('pv').textContent=turn===last?'本谱在此结束。':('实战下一手 '+(frames[turn+1].move||'停着')+(pv?.length?' · 一选变化 '+pv.join(' '):''));
+  el('pv').textContent=turn===last?'本谱在此结束。':('实战下一手 '+(frames[turn+1].move||'停着'));
 }
+renderBranch();
 if(showV){const a=analysis.audit[turn-1];el('tag').textContent=a?('第 '+turn+' 手'+(analysis.seats?.length===4?' · '+analysis.seats[(turn-1)%4]:'')+' · 实战 '+a.m+' · 一选 '+a.top+' · '+(a.first==null?'一选标记缺失':a.first?'命中一选':'非一选')+' · '+(a.good==null?'好手标记缺失':a.good?'好手':'未标好手')):'落子后显示逐手评价';el('auditStats').replaceChildren();if(a){for(const [label,key] of [['实际目损','l'],['有效目损','L'],['难度 B','B'],['权重 sw','sw'],['减免 D','relief'],['综合代价','ac32']])metric(el('auditStats'),label,number(a[key]));metric(el('auditStats'),'候选覆盖',percent(a.cov))}}}
 if(!analysis){for(const id of ['showK','showV']){el(id).checked=false;el(id).disabled=true}}
 if(analysis){const t=document.createElement('table');cells(t.insertRow(),['阶段','黑方','白方']);let start=1;analysis.stage.forEach((pair,i)=>{const n=pair.reduce((s,p)=>s+(p?.n||0),0);cells(t.insertRow(),[i?(n?start+'–'+(start+n-1)+' 手':'无落子'):'全局发挥分',...pair.map(p=>number(p?.score,1))]);if(i)start+=n});for(const [label,key,pct] of [['一选率','top',true],['好手率','good',true],['平均目损','avg',false],['难度系数 B','B',false],['大于 5 目次数','bad',false]])cells(t.insertRow(),[label,...(analysis.players.length===4?analysis.stage[0]:analysis.players).map(p=>pct?percent(p?.[key]):number(p?.[key],key==='bad'?0:2))]);el('stages').append(t)}
-el('start').onclick=()=>update(0);el('prev').onclick=()=>update(turn-1);el('next').onclick=()=>update(turn+1);el('end').onclick=()=>update(last);el('slider').oninput=e=>update(e.target.value);for(const id of ['showK','showV'])el(id).onchange=()=>update(turn);el('chart').onpointerdown=e=>{const r=e.currentTarget.getBoundingClientRect();update(Math.round((e.clientX-r.left-chartInset.left)/(r.width-chartInset.left-chartInset.right)*last))};el('chart').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();update(turn+(e.key==='ArrowLeft'?-1:1))}};window.addEventListener('resize',()=>update(turn));update(0);
+el('start').onclick=()=>update(0);el('prev').onclick=()=>update(turn-1);el('next').onclick=()=>update(turn+1);el('end').onclick=()=>update(last);el('slider').oninput=e=>update(e.target.value);for(const id of ['showK','showV'])el(id).onchange=()=>update(turn);el('chart').onpointerdown=e=>{const r=e.currentTarget.getBoundingClientRect();update(Math.round((e.clientX-r.left-chartInset.left)/(r.width-chartInset.left-chartInset.right)*last))};el('chart').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();update(turn+(e.key==='ArrowLeft'?-1:1))}};el('restore').onclick=restore;el('pvStart').onclick=()=>branchStep(0);el('pvPrev').onclick=()=>branchStep(branch.step-1);el('pvNext').onclick=()=>branchStep(branch.step+1);el('pvAll').onclick=()=>branchStep(branch.steps.length);el('board').onclick=e=>{if(branch||!el('showK').checked)return;const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const target=hitTargets.find(p=>Math.hypot(x-p.x,y-p.y)<=p.r);if(target)choose(target.i)};window.addEventListener('resize',()=>{board();if(analysis&&el('showK').checked)curve()});update(0);
 </script></html>
