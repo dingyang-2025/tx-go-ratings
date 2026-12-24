@@ -48,7 +48,7 @@ class IntakeTests(unittest.TestCase):
   import gzip
   from pathlib import Path
   cat=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))
-  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2308)
+  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2297)
 
  def test_auto_detection_preserves_dedup_and_validation(self):
   self.assertEqual(validate(GAME,"auto",SGF),validate(GAME,"sgf",SGF))
@@ -109,3 +109,12 @@ class IntakeTests(unittest.TestCase):
   for gid in ('legacy-3d92f12666145186-2048', 'legacy-3d92f12666145186-2847'):
    self.assertTrue(games[gid].get("record"))
    self.assertNotIn("score",games[gid])
+
+ def test_approved_26_to_36(self):
+  import gzip
+  from pathlib import Path
+  games=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))["games"]
+  for gid in ('legacy-3d92f12666145186-2645', 'legacy-3d92f12666145186-2636', 'legacy-3d92f12666145186-2628', 'legacy-3d92f12666145186-2621', 'legacy-3d92f12666145186-2610', 'legacy-3d92f12666145186-2601', 'legacy-3d92f12666145186-2202', 'legacy-3d92f12666145186-2178', 'legacy-3d92f12666145186-2152', 'legacy-3d92f12666145186-1694', 'legacy-3d92f12666145186-1670'):
+   self.assertTrue(games[gid].get("record"))
+   self.assertNotIn("score",games[gid])
+   self.assertFalse(can_submit(games[gid]))
