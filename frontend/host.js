@@ -34,7 +34,21 @@ function browserRoute(){
  if(r.source&&catalog.sources[r.source])return {page:"game",id:catalog.sources[r.source]};
  return r;
 }
-if(browserHistory)top.addEventListener("popstate",()=>{if(catalog)go(browserRoute(),true,false);});
+if(browserHistory){
+ top.addEventListener("popstate",()=>{if(catalog)go(browserRoute(),true,false);});
+ if(parent!==top){
+  // Community Cloud can replace the shell URL on a rerun after client navigation.
+  // Restore only replacements on this document, leaving Back, Forward and reload native.
+  const syncAddress=()=>{
+   if(!window.frameElement?.isConnected||!parent.frameElement?.isConnected||!catalog||!$("#nav").children.length||!route.page)return;
+   const url=new URL(top.location.href),wanted=encoded(route);
+   if(url.searchParams.has("source")&&!awaiting)return;
+   if(url.searchParams.toString()!==wanted){url.search=wanted;top.history.replaceState(top.history.state,"",url);}
+  };
+  top.navigation?.addEventListener("currententrychange",ev=>{if(ev.navigationType==="replace")queueMicrotask(syncAddress);});
+  top.addEventListener("message",ev=>{if(ev.source===parent)setTimeout(syncAddress,0);});
+ }
+}
 window.addEventListener("message",async ev=>{
  if(ev.source!==parent||ev.data?.type!=="streamlit:render")return;
  const a=ev.data.args;
