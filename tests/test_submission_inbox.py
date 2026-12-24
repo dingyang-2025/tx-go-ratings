@@ -48,10 +48,20 @@ class IntakeTests(unittest.TestCase):
   import gzip
   from pathlib import Path
   cat=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))
-  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2331)
+  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2329)
 
  def test_auto_detection_preserves_dedup_and_validation(self):
   self.assertEqual(validate(GAME,"auto",SGF),validate(GAME,"sgf",SGF))
   self.assertEqual(validate(GAME,"auto",URL),validate(GAME,"tencent",URL))
   for value in ["SGF 1 garbage","http://h5.txwq.qq.com/txwqshare/index.html?chessid=32","https://evil.example/?chessid=32","(;SZ[9];B[aa])"]:
    with self.subTest(value=value),self.assertRaises(SubmissionError):validate(GAME,"auto",value)
+
+ def test_approved_first_submissions(self):
+  import gzip
+  from pathlib import Path
+  cat=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))
+  for gid in ("legacy-3d92f12666145186-2948","legacy-3d92f12666145186-2958"):
+   g=cat["games"][gid]
+   self.assertTrue(g.get("record"))
+   self.assertFalse(can_submit(g))
+   self.assertNotIn("score",g)
