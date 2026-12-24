@@ -48,7 +48,7 @@ class IntakeTests(unittest.TestCase):
   import gzip
   from pathlib import Path
   cat=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))
-  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2297)
+  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2296)
 
  def test_auto_detection_preserves_dedup_and_validation(self):
   self.assertEqual(validate(GAME,"auto",SGF),validate(GAME,"sgf",SGF))
@@ -118,3 +118,13 @@ class IntakeTests(unittest.TestCase):
    self.assertTrue(games[gid].get("record"))
    self.assertNotIn("score",games[gid])
    self.assertFalse(can_submit(games[gid]))
+
+ def test_approved_37(self):
+  import gzip
+  from pathlib import Path
+  games=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))["games"]
+  g=games['legacy-3d92f12666145186-2669']
+  self.assertTrue(g.get("record"))
+  self.assertEqual(g["win"],"陈愚夫")
+  self.assertNotIn("score",g)
+  self.assertFalse(can_submit(g))
