@@ -5,7 +5,7 @@ function orderedStages(ids){
  return [...ids].sort((a,b)=>priority(a)-priority(b)||nat(a,b));
 }
 function stageCard(id,label,caption){
- return '<a class="card" href="'+e(publicBase()+"?"+encoded({page:"events",event:id}))+'" data-route="'+e(encoded({page:"events",event:id}))+'"><strong>'+e(label)+' ›</strong><small>'+e(caption)+'</small></a>';
+ return '<a class="card" href="'+e(publicBase()+"?"+encoded({page:"events",event:id}))+'" data-route="'+e(encoded({page:"events",event:id}))+'"><strong>'+e(label)+' ›</strong>'+(caption?'<small>'+e(caption)+'</small>':'')+'</a>';
 }
 function eventPage(){
  const id=route.event||"";
@@ -16,7 +16,7 @@ function eventPage(){
    out+='<h2>'+family+'</h2><div class="grid">'+editions.map(k=>{
     const stages=orderedStages(stageKeys.filter(id=>editionKey(id)===k));
     return stageCard(stages[0],edition(stages[0])?'第'+edition(stages[0])+'届':eventLabel(stages[0]),
-      edition(stages[0])?[...new Set(stages.map(s=>shortEvent(s).startsWith("团体")?"团体赛":"个人赛"))].join(" · ")+"　查成绩":k==="第二届捉早杯"?"2026 · 团体赛":k==="捉早杯"?"2025 · 第一届":"已公开历史赛果");
+      edition(stages[0])?[...new Set(stages.map(s=>shortEvent(s).startsWith("团体")?"团体赛":"个人赛"))].join(" · ")+"　查成绩":"");
    }).join("")+'</div>';
   }
   return out;
