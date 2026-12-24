@@ -21,6 +21,7 @@ new ResizeObserver(height).observe($("#app"));
 new MutationObserver(height).observe($("#app"),{subtree:true,childList:true,attributes:true,characterData:true});
 ready();height();
 function render(){
+ $(".brand").href=publicBase();
  const page=route.page||"rank", active=({player:"rank",stats:"rank",scores:"rank",game:"games"})[page]||page;
  $("#nav").innerHTML=[["rank","排行"],["events","赛事"],["games","对局"]].map(([id,label])=>link(label,{page:id},id===active?"active":"")).join("");
  const screens={rank:rankPage,player:playerPage,stats:statsPage,scores:scoreRankPage,events:eventPage,games:gamesPage,game:gamePage};

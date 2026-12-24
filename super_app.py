@@ -11,7 +11,7 @@ from site_catalog import detail
 
 ROOT = Path(__file__).resolve().parent
 FRONTEND = ROOT / "frontend"
-st.set_page_config(page_title="腾讯围棋协会", page_icon="⚫", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="腾讯围棋协会数据库", page_icon="⚫", layout="wide", initial_sidebar_state="collapsed")
 ui = components.declare_component("association", path=str(FRONTEND))
 
 
