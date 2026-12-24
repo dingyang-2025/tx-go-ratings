@@ -48,7 +48,7 @@ class IntakeTests(unittest.TestCase):
   import gzip
   from pathlib import Path
   cat=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))
-  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2329)
+  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2321)
 
  def test_auto_detection_preserves_dedup_and_validation(self):
   self.assertEqual(validate(GAME,"auto",SGF),validate(GAME,"sgf",SGF))
@@ -73,3 +73,12 @@ class IntakeTests(unittest.TestCase):
   inbox=GitHubInbox("mock",lambda *_:[issue,issue,{"title":"bad","body":body},{"title":issue["title"],"body":"garbage"}])
   self.assertEqual(inbox.pending_ids({GAME["id"]:GAME}),[GAME["id"]])
   self.assertEqual(inbox.pending_ids({GAME["id"]:{**GAME,"record":"existing"}}),[])
+
+ def test_approved_second_submissions(self):
+  import gzip
+  from pathlib import Path
+  games=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))["games"]
+  for gid in ('legacy-3d92f12666145186-2396', 'legacy-3d92f12666145186-2386', 'legacy-3d92f12666145186-2415', 'legacy-3d92f12666145186-2159', 'legacy-3d92f12666145186-2436', 'legacy-3d92f12666145186-2398', 'legacy-3d92f12666145186-2434', 'legacy-3d92f12666145186-2725'):
+   self.assertTrue(games[gid].get("record"))
+   self.assertNotIn("score",games[gid])
+  self.assertTrue(can_submit(games["legacy-3d92f12666145186-2419"]))
