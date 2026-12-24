@@ -38,6 +38,25 @@ class IntakeTests(unittest.TestCase):
   self.assertEqual(GitHubInbox("mock",transport).submit(payload),(1,False))
   self.assertEqual(GitHubInbox("mock",transport).submit(payload),(1,True))
   self.assertEqual(calls.count("POST"),1)
+ def test_daily_cap_200_and_dedup_at_capacity(self):
+  import datetime as dt
+  day=dt.datetime.now(dt.timezone.utc).date().isoformat()
+  payload=validate(GAME,"sgf",SGF)
+  items=[{"number":i+1,"title":"other "+str(i),"created_at":day+"T00:00:00Z"} for i in range(199)]
+  posts=[]
+  def transport(method,url,body=None):
+   if method=="GET":
+    page=int(url.rsplit("=",1)[1]); return items[(page-1)*50:page*50]
+   posts.append(body)
+   issue={"number":len(items)+1,"title":body["title"],"created_at":day+"T00:00:00Z"}
+   items.insert(0,issue); return issue
+  inbox=GitHubInbox("mock",transport)
+  self.assertEqual(inbox.submit(payload),(200,False))
+  self.assertEqual(inbox.submit(payload),(200,True))
+  with self.assertRaisesRegex(SubmissionError,"今日投稿已达上限"):
+   inbox.submit(validate(GAME,"tencent",URL))
+  self.assertEqual(len(posts),1)
+
  def test_failed_storage(self):
   def transport(method,url,body=None):
    return [] if method=="GET" else {"title":"bad"}

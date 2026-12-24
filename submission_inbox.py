@@ -190,7 +190,7 @@ class GitHubInbox:
                     if str(issue.get("created_at","")).startswith(day): daily+=1
                 if len(items)<50: break
             else: raise SubmissionError("收件箱待整理，请稍后再试")
-            if daily>=40: raise SubmissionError("今日投稿已达上限，请明日再试")
+            if daily>=200: raise SubmissionError("今日投稿已达上限，请明日再试")
             encoded=base64.b64encode(json.dumps(payload,ensure_ascii=False,separators=(",",":")).encode()).decode("ascii")
             # Base64 prevents untrusted text from rendering Markdown, pings or embedded URLs.
             body="待人工核验；不得直接修改公开赛果。\n\n<!-- submission-v1 -->\n\n```text\n"+encoded+"\n```"
