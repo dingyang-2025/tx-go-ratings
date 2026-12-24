@@ -64,7 +64,7 @@ class IntakeTests(unittest.TestCase):
    g=cat["games"][gid]
    self.assertTrue(g.get("record"))
    self.assertFalse(can_submit(g))
-   self.assertNotIn("score",g)
+   self.assertEqual(bool(g.get("score")),g["id"] in {'legacy-3d92f12666145186-2676', 'legacy-3d92f12666145186-2389', 'legacy-3d92f12666145186-2696', 'legacy-3d92f12666145186-2190', 'legacy-3d92f12666145186-2610', 'legacy-3d92f12666145186-2202', 'legacy-3d92f12666145186-2621', 'legacy-3d92f12666145186-2434', 'legacy-3d92f12666145186-2415', 'legacy-3d92f12666145186-2665', 'legacy-3d92f12666145186-2725', 'legacy-3d92f12666145186-2146', 'legacy-3d92f12666145186-2178', 'legacy-3d92f12666145186-2442', 'legacy-3d92f12666145186-2419', 'legacy-3d92f12666145186-2636', 'legacy-3d92f12666145186-2398', 'legacy-3d92f12666145186-2159', 'legacy-3d92f12666145186-2847', 'legacy-3d92f12666145186-2948', 'legacy-3d92f12666145186-2436', 'legacy-3d92f12666145186-1670', 'legacy-3d92f12666145186-2048', 'legacy-3d92f12666145186-2386', 'legacy-3d92f12666145186-2958', 'legacy-3d92f12666145186-2156', 'legacy-3d92f12666145186-2184', 'legacy-3d92f12666145186-1694', 'legacy-3d92f12666145186-2176', 'legacy-3d92f12666145186-2628', 'legacy-3d92f12666145186-2396', 'legacy-3d92f12666145186-2601', 'legacy-3d92f12666145186-2669', 'legacy-3d92f12666145186-2645', 'legacy-3d92f12666145186-2152'})
 
  def test_pending_only_valid_unlinked_game_ids(self):
   payload=validate(GAME,"sgf",SGF)
@@ -80,7 +80,7 @@ class IntakeTests(unittest.TestCase):
   games=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))["games"]
   for gid in ('legacy-3d92f12666145186-2396', 'legacy-3d92f12666145186-2386', 'legacy-3d92f12666145186-2415', 'legacy-3d92f12666145186-2159', 'legacy-3d92f12666145186-2436', 'legacy-3d92f12666145186-2398', 'legacy-3d92f12666145186-2434', 'legacy-3d92f12666145186-2725'):
    self.assertTrue(games[gid].get("record"))
-   self.assertNotIn("score",games[gid])
+   self.assertEqual(bool(games[gid].get("score")),gid in {'legacy-3d92f12666145186-2676', 'legacy-3d92f12666145186-2389', 'legacy-3d92f12666145186-2696', 'legacy-3d92f12666145186-2190', 'legacy-3d92f12666145186-2610', 'legacy-3d92f12666145186-2202', 'legacy-3d92f12666145186-2621', 'legacy-3d92f12666145186-2434', 'legacy-3d92f12666145186-2415', 'legacy-3d92f12666145186-2665', 'legacy-3d92f12666145186-2725', 'legacy-3d92f12666145186-2146', 'legacy-3d92f12666145186-2178', 'legacy-3d92f12666145186-2442', 'legacy-3d92f12666145186-2419', 'legacy-3d92f12666145186-2636', 'legacy-3d92f12666145186-2398', 'legacy-3d92f12666145186-2159', 'legacy-3d92f12666145186-2847', 'legacy-3d92f12666145186-2948', 'legacy-3d92f12666145186-2436', 'legacy-3d92f12666145186-1670', 'legacy-3d92f12666145186-2048', 'legacy-3d92f12666145186-2386', 'legacy-3d92f12666145186-2958', 'legacy-3d92f12666145186-2156', 'legacy-3d92f12666145186-2184', 'legacy-3d92f12666145186-1694', 'legacy-3d92f12666145186-2176', 'legacy-3d92f12666145186-2628', 'legacy-3d92f12666145186-2396', 'legacy-3d92f12666145186-2601', 'legacy-3d92f12666145186-2669', 'legacy-3d92f12666145186-2645', 'legacy-3d92f12666145186-2152'})
   self.assertTrue(games["legacy-3d92f12666145186-2419"]["recordResultConflict"])
 
  def test_approved_third_submissions(self):
@@ -89,7 +89,7 @@ class IntakeTests(unittest.TestCase):
   games=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))["games"]
   for gid in ('legacy-3d92f12666145186-2665', 'legacy-3d92f12666145186-2156', 'legacy-3d92f12666145186-2184', 'legacy-3d92f12666145186-2442', 'legacy-3d92f12666145186-2176', 'legacy-3d92f12666145186-2146'):
    self.assertTrue(games[gid].get("record"))
-   self.assertNotIn("score",games[gid])
+   self.assertEqual(bool(games[gid].get("score")),gid in {'legacy-3d92f12666145186-2676', 'legacy-3d92f12666145186-2389', 'legacy-3d92f12666145186-2696', 'legacy-3d92f12666145186-2190', 'legacy-3d92f12666145186-2610', 'legacy-3d92f12666145186-2202', 'legacy-3d92f12666145186-2621', 'legacy-3d92f12666145186-2434', 'legacy-3d92f12666145186-2415', 'legacy-3d92f12666145186-2665', 'legacy-3d92f12666145186-2725', 'legacy-3d92f12666145186-2146', 'legacy-3d92f12666145186-2178', 'legacy-3d92f12666145186-2442', 'legacy-3d92f12666145186-2419', 'legacy-3d92f12666145186-2636', 'legacy-3d92f12666145186-2398', 'legacy-3d92f12666145186-2159', 'legacy-3d92f12666145186-2847', 'legacy-3d92f12666145186-2948', 'legacy-3d92f12666145186-2436', 'legacy-3d92f12666145186-1670', 'legacy-3d92f12666145186-2048', 'legacy-3d92f12666145186-2386', 'legacy-3d92f12666145186-2958', 'legacy-3d92f12666145186-2156', 'legacy-3d92f12666145186-2184', 'legacy-3d92f12666145186-1694', 'legacy-3d92f12666145186-2176', 'legacy-3d92f12666145186-2628', 'legacy-3d92f12666145186-2396', 'legacy-3d92f12666145186-2601', 'legacy-3d92f12666145186-2669', 'legacy-3d92f12666145186-2645', 'legacy-3d92f12666145186-2152'})
 
  def test_administrator_confirmed_official_result(self):
   import gzip
@@ -97,7 +97,7 @@ class IntakeTests(unittest.TestCase):
   games=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))["games"]
   for gid in ('legacy-3d92f12666145186-2676', 'legacy-3d92f12666145186-2696', 'legacy-3d92f12666145186-2190', 'legacy-3d92f12666145186-2419', 'legacy-3d92f12666145186-2389'):
    self.assertTrue(games[gid].get("record"))
-   self.assertNotIn("score",games[gid])
+   self.assertEqual(bool(games[gid].get("score")),gid in {'legacy-3d92f12666145186-2676', 'legacy-3d92f12666145186-2389', 'legacy-3d92f12666145186-2696', 'legacy-3d92f12666145186-2190', 'legacy-3d92f12666145186-2610', 'legacy-3d92f12666145186-2202', 'legacy-3d92f12666145186-2621', 'legacy-3d92f12666145186-2434', 'legacy-3d92f12666145186-2415', 'legacy-3d92f12666145186-2665', 'legacy-3d92f12666145186-2725', 'legacy-3d92f12666145186-2146', 'legacy-3d92f12666145186-2178', 'legacy-3d92f12666145186-2442', 'legacy-3d92f12666145186-2419', 'legacy-3d92f12666145186-2636', 'legacy-3d92f12666145186-2398', 'legacy-3d92f12666145186-2159', 'legacy-3d92f12666145186-2847', 'legacy-3d92f12666145186-2948', 'legacy-3d92f12666145186-2436', 'legacy-3d92f12666145186-1670', 'legacy-3d92f12666145186-2048', 'legacy-3d92f12666145186-2386', 'legacy-3d92f12666145186-2958', 'legacy-3d92f12666145186-2156', 'legacy-3d92f12666145186-2184', 'legacy-3d92f12666145186-1694', 'legacy-3d92f12666145186-2176', 'legacy-3d92f12666145186-2628', 'legacy-3d92f12666145186-2396', 'legacy-3d92f12666145186-2601', 'legacy-3d92f12666145186-2669', 'legacy-3d92f12666145186-2645', 'legacy-3d92f12666145186-2152'})
   for gid in ("legacy-3d92f12666145186-2419","legacy-3d92f12666145186-2190"):
    self.assertTrue(games[gid]["recordResultConflict"])
    self.assertEqual(games[gid]["win"],"高一君")
@@ -108,7 +108,7 @@ class IntakeTests(unittest.TestCase):
   games=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))["games"]
   for gid in ('legacy-3d92f12666145186-2048', 'legacy-3d92f12666145186-2847'):
    self.assertTrue(games[gid].get("record"))
-   self.assertNotIn("score",games[gid])
+   self.assertEqual(bool(games[gid].get("score")),gid in {'legacy-3d92f12666145186-2676', 'legacy-3d92f12666145186-2389', 'legacy-3d92f12666145186-2696', 'legacy-3d92f12666145186-2190', 'legacy-3d92f12666145186-2610', 'legacy-3d92f12666145186-2202', 'legacy-3d92f12666145186-2621', 'legacy-3d92f12666145186-2434', 'legacy-3d92f12666145186-2415', 'legacy-3d92f12666145186-2665', 'legacy-3d92f12666145186-2725', 'legacy-3d92f12666145186-2146', 'legacy-3d92f12666145186-2178', 'legacy-3d92f12666145186-2442', 'legacy-3d92f12666145186-2419', 'legacy-3d92f12666145186-2636', 'legacy-3d92f12666145186-2398', 'legacy-3d92f12666145186-2159', 'legacy-3d92f12666145186-2847', 'legacy-3d92f12666145186-2948', 'legacy-3d92f12666145186-2436', 'legacy-3d92f12666145186-1670', 'legacy-3d92f12666145186-2048', 'legacy-3d92f12666145186-2386', 'legacy-3d92f12666145186-2958', 'legacy-3d92f12666145186-2156', 'legacy-3d92f12666145186-2184', 'legacy-3d92f12666145186-1694', 'legacy-3d92f12666145186-2176', 'legacy-3d92f12666145186-2628', 'legacy-3d92f12666145186-2396', 'legacy-3d92f12666145186-2601', 'legacy-3d92f12666145186-2669', 'legacy-3d92f12666145186-2645', 'legacy-3d92f12666145186-2152'})
 
  def test_approved_26_to_36(self):
   import gzip
@@ -116,7 +116,7 @@ class IntakeTests(unittest.TestCase):
   games=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))["games"]
   for gid in ('legacy-3d92f12666145186-2645', 'legacy-3d92f12666145186-2636', 'legacy-3d92f12666145186-2628', 'legacy-3d92f12666145186-2621', 'legacy-3d92f12666145186-2610', 'legacy-3d92f12666145186-2601', 'legacy-3d92f12666145186-2202', 'legacy-3d92f12666145186-2178', 'legacy-3d92f12666145186-2152', 'legacy-3d92f12666145186-1694', 'legacy-3d92f12666145186-1670'):
    self.assertTrue(games[gid].get("record"))
-   self.assertNotIn("score",games[gid])
+   self.assertEqual(bool(games[gid].get("score")),gid in {'legacy-3d92f12666145186-2676', 'legacy-3d92f12666145186-2389', 'legacy-3d92f12666145186-2696', 'legacy-3d92f12666145186-2190', 'legacy-3d92f12666145186-2610', 'legacy-3d92f12666145186-2202', 'legacy-3d92f12666145186-2621', 'legacy-3d92f12666145186-2434', 'legacy-3d92f12666145186-2415', 'legacy-3d92f12666145186-2665', 'legacy-3d92f12666145186-2725', 'legacy-3d92f12666145186-2146', 'legacy-3d92f12666145186-2178', 'legacy-3d92f12666145186-2442', 'legacy-3d92f12666145186-2419', 'legacy-3d92f12666145186-2636', 'legacy-3d92f12666145186-2398', 'legacy-3d92f12666145186-2159', 'legacy-3d92f12666145186-2847', 'legacy-3d92f12666145186-2948', 'legacy-3d92f12666145186-2436', 'legacy-3d92f12666145186-1670', 'legacy-3d92f12666145186-2048', 'legacy-3d92f12666145186-2386', 'legacy-3d92f12666145186-2958', 'legacy-3d92f12666145186-2156', 'legacy-3d92f12666145186-2184', 'legacy-3d92f12666145186-1694', 'legacy-3d92f12666145186-2176', 'legacy-3d92f12666145186-2628', 'legacy-3d92f12666145186-2396', 'legacy-3d92f12666145186-2601', 'legacy-3d92f12666145186-2669', 'legacy-3d92f12666145186-2645', 'legacy-3d92f12666145186-2152'})
    self.assertFalse(can_submit(games[gid]))
 
  def test_approved_37(self):
@@ -126,5 +126,5 @@ class IntakeTests(unittest.TestCase):
   g=games['legacy-3d92f12666145186-2669']
   self.assertTrue(g.get("record"))
   self.assertEqual(g["win"],"陈愚夫")
-  self.assertNotIn("score",g)
+  self.assertEqual(bool(g.get("score")),g["id"] in {'legacy-3d92f12666145186-2676', 'legacy-3d92f12666145186-2389', 'legacy-3d92f12666145186-2696', 'legacy-3d92f12666145186-2190', 'legacy-3d92f12666145186-2610', 'legacy-3d92f12666145186-2202', 'legacy-3d92f12666145186-2621', 'legacy-3d92f12666145186-2434', 'legacy-3d92f12666145186-2415', 'legacy-3d92f12666145186-2665', 'legacy-3d92f12666145186-2725', 'legacy-3d92f12666145186-2146', 'legacy-3d92f12666145186-2178', 'legacy-3d92f12666145186-2442', 'legacy-3d92f12666145186-2419', 'legacy-3d92f12666145186-2636', 'legacy-3d92f12666145186-2398', 'legacy-3d92f12666145186-2159', 'legacy-3d92f12666145186-2847', 'legacy-3d92f12666145186-2948', 'legacy-3d92f12666145186-2436', 'legacy-3d92f12666145186-1670', 'legacy-3d92f12666145186-2048', 'legacy-3d92f12666145186-2386', 'legacy-3d92f12666145186-2958', 'legacy-3d92f12666145186-2156', 'legacy-3d92f12666145186-2184', 'legacy-3d92f12666145186-1694', 'legacy-3d92f12666145186-2176', 'legacy-3d92f12666145186-2628', 'legacy-3d92f12666145186-2396', 'legacy-3d92f12666145186-2601', 'legacy-3d92f12666145186-2669', 'legacy-3d92f12666145186-2645', 'legacy-3d92f12666145186-2152'})
   self.assertFalse(can_submit(g))

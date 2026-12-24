@@ -79,7 +79,10 @@ def score_index():
                 node = sgf.Sgf_game.from_bytes(row["sgf_text"].encode(),override_encoding="utf-8").get_root()
                 sides = [node.get("PB"), node.get("PW")]
                 seats=data.get("seats") or sides
-                if data.get("seats"):
+                if data.get("seat_order")=="black_white_confirmed":
+                    assert len(seats)==2 and set(seats)=={row["player1"],row["player2"]}
+                    sides=list(seats)
+                elif data.get("seats"):
                     sides=[row["player1"],row["player2"]]
                     if len(seats)==4:
                         members=[r[0] for r in conn.execute("select name_raw from archive_participant where archive_id=? order by ordinal",(row["game_id"],))]
