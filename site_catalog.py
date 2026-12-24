@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 from sgfmill import sgf
-from rating_system import calculate_ratings
+from rating_system import calculate_ratings, rating_status, k_factor_for
 from review_board import playback, review_html
 
 ROOT = Path(__file__).resolve().parent
@@ -88,6 +88,7 @@ def score_index():
                         return [sum(valid),len(valid)]
                     players[name]={"score":side.get("score"),"first":totals("first"),"good":totals("good"),
                                    "loss":totals("l"),"difficulty":side.get("B"),
+                                   "largeLoss":sum(a["l"]>5 for a in audit if a.get("l") is not None),
                                    "stage":[pair[i].get("score") if pair[i] else None for pair in data["stage"][1:]]}
                 summary[row["game_id"]]={"record":record,"analysis":ident,"moves":item["moves"],
                                           "black":sides[0],"white":sides[1],"players":players}
@@ -124,6 +125,7 @@ def snapshot(scores=None):
                             "event":register(event_name(row["event"],row["sheet"])),"round":round_name(row["round"]),
                             "date":None,"order":None,"eligible":False}
             g=games[gid]
+            g["roundCertain"]=g.get("roundCertain",True) and (not row["round"] or round_name(row["round"])==g["round"])
             g.update(state=row["state"], board=row["board"], result=row["result_raw"], source=row["source_file"],
                      sheet=row["sheet"],leftTeam=row["left_team"],rightTeam=row["right_team"])
             if row["forfeiting_side"]:
@@ -137,7 +139,9 @@ def snapshot(scores=None):
                     edition, suffix = key.split("-")[1:]
                     register(f"第{edition}届腾讯围棋大赛{suffix}")
                 ranks[key][row[1]].append(json.loads(row[2]))
-        for row in conn.execute("select game_id,record_id from game_record where sgf_text is not null"):
+        for row in conn.execute("""select game_id,record_id from game_record where sgf_text is not null
+                and capture_status='已取得' and validation in
+                ('双方及胜者一致','双方及胜者一致_别名复核','唯一候选_胜者一致','多盘别名或繁简核对_双方胜者一致')"""):
             games[row[0]]["record"]=row[1]
     df=pd.read_csv(ROOT/"data_current.csv",keep_default_na=False)
     ids=[rating_keys[tuple(r)].popleft() for r in df.itertuples(index=False,name=None)]
@@ -151,11 +155,22 @@ def snapshot(scores=None):
         g.setdefault("rating",{})[row.Name]=[row.Rating,row.Rating_Change,row.K_Factor,row.Event_Weight]
         person=people.setdefault(row.Name,{"games":[],"champion":row.Name in CHAMPIONS})
         person["games"].append(row.Game_ID)
-        person.update(rating=row.Rating,last=row.Date.date().isoformat(),effective=row.Effective_Games_After)
+        person.update(rating=row.Rating,last=row.Date.date().isoformat(),effective=row.Effective_Games_After,
+                      status=rating_status(row.Effective_Games_After),nextK=k_factor_for(row.Effective_Games_After))
     scores = score_index() if scores is None else scores
     for gid,s in scores.items():
         assert games[gid]["record"]==s["record"]
         games[gid]["score"]=s
+    years=defaultdict(set)
+    for g in games.values():
+        date=g["date"] or g["order"]
+        if date:
+            years[g["event"]].add(int(date[:4]))
+    # Edition years and calendar dates have different meanings for winter tournaments.
+    edition_year={key:next(iter(values)) for key,values in years.items() if len(values)==1}
+    edition_year.update({"捉早杯":2025,"第二届捉早杯":2026})
+    for g in games.values():
+        g["competitionYear"]=edition_year.get(g["event"])
     return dict(games=games,people=people,events=events,ranks=ranks,sources=sources)
 
 
@@ -167,17 +182,22 @@ def detail(g):
                             (g["record"],g["id"])).fetchone()
     frames,issue=playback(record[0])
     analysis=None
+    params={}
     if g.get("score") and not issue:
         item=json.loads((REVIEW/"index.json").read_text())["games"][g["score"]["analysis"]]
         with gzip.open(REVIEW/item["file"],"rt") as stream:
             analysis=json.load(stream)
-    return {"id":g["id"],"board":review_html(frames,analysis),"sgf":record[0],"link":record[1],"issue":issue}
+        params={"visits":item.get("visits"),"version":item.get("version"),"coverage":analysis.get("min_coverage")}
+    return {"id":g["id"],"board":review_html(frames,analysis),"params":params,"sgf":record[0],"link":record[1],"issue":issue}
 
 
 if __name__=="__main__":
     catalog=snapshot()
     with (ROOT/"snapshots/rating_v1_2026-09-08.csv").open() as stream:
         catalog["legacy"]=list(csv.DictReader(stream))
+    old_frame=pd.read_csv(ROOT/"data.csv")
+    old_frame["Date"]=pd.to_datetime(old_frame.Date)
+    catalog["oldRatings"]=sorted(calculate_ratings(old_frame,version="v2").ratings.items(),key=lambda item: -item[1])
     raw=json.dumps(catalog,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()
     (ROOT/"frontend/catalog.json.gz").write_bytes(gzip.compress(raw,mtime=0))
     print(len(catalog["games"]),"archive entries,",len(raw),"uncompressed bytes")

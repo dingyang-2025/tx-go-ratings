@@ -59,6 +59,21 @@ class ReleaseContract(unittest.TestCase):
             self.assertEqual({s["black"],s["white"]},{g["p"],g["q"]})
             self.assertEqual(s["record"],g["record"])
             self.assertEqual(sum(p["loss"][1] for p in s["players"].values()),s["moves"])
-        payload=json.dumps(self.cat)
+        payload=json.dumps(self.cat,ensure_ascii=False)
         for private in ["sgf_text","raw_json","chessid","Mobile Documents","file://","HumanSL","云盘"]:
             self.assertNotIn(private,payload)
+
+    def test_person_status_calendar_and_parameters(self):
+        for name,state,k,actual in [("付麟","暂定",48,7.5),("黄博阳","校准中",40,26.8),("李志辉","校准中",40,10)]:
+            p=self.cat["people"][name]
+            self.assertEqual((p["status"],p["nextK"]),(state,k))
+            self.assertAlmostEqual(p["effective"],actual)
+        from rating_system import k_factor_for
+        self.assertEqual([k_factor_for(x) for x in [9.9999,10,29.9999,30]],[48,40,40,28])
+        cup=[g for g in self.games.values() if g["event"]=="捉早杯"]
+        self.assertTrue(any(g["date"].startswith("2026") for g in cup))
+        self.assertEqual({g["competitionYear"] for g in cup},{2025})
+        manifest=json.loads((PUBLIC/"review/index.json").read_text())["games"]
+        for g in self.games.values():
+            if g.get("score"):
+                self.assertGreater(manifest[g["score"]["analysis"]]["visits"],0)

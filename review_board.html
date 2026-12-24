@@ -12,10 +12,11 @@ small,.muted{font-size:13px;color:#455950}
 #cand tr:first-child{font-weight:650}
 #empty:empty{display:none}
 @media(max-width:680px){aside{border-top-width:1px}.switches label{min-height:46px}}
+@media(max-width:680px){nav,.switches{margin:4px 0}input[type=range]{min-height:26px}.switches label{padding:5px;min-height:36px}.chartbox{margin-top:4px}#chart{height:110px}aside{margin-top:4px}#kata h3{display:none}.metrics .metric{padding:4px 8px}}
 </style><main><section><canvas id="board" role="img"></canvas><nav aria-label="棋谱导航"><button id="start">开局</button><button id="prev">前一手</button><button id="next">后一手</button><button id="end">末手</button></nav><div class="readout"><span id="turn"></span><span id="move"></span></div><input id="slider" aria-label="定位手数" type="range" min="0" value="0"></section>
-<aside><div class="switches"><label><input type="checkbox" id="showK" checked> KataGo</label><label><input type="checkbox" id="showV" checked> V3.2</label></div><p id="empty"></p>
-<div id="kata"><h3>局面评估</h3><div class="metrics" id="rootStats"></div><div class="chartbox"><canvas id="chart" tabindex="0" aria-label="黑方胜率与目差曲线，点击或使用左右方向键定位"></canvas><small>绿线看左轴黑胜率，棕色虚线看右轴黑目差。点按曲线定位手数。</small></div><details open><summary id="candTitle"></summary><table><thead><tr><th>盘标 / 候选</th><th>黑胜率</th><th>黑目差</th><th>候选目损¹</th></tr></thead><tbody id="cand"></tbody></table><small>¹ 目损为当前行棋方相对一选的预计损失。</small><p id="pv"></p></details></div>
-<div id="v32"><h3>V3.2 逐手评价</h3><p id="tag"></p><div class="metrics" id="auditStats"></div><details><summary>双方发挥与阶段分</summary><div id="stages"></div><small>分数沿用本局评分摘要，缺项显示为「—」。</small></details></div></aside></main>
+<aside><div class="switches"><label><input type="checkbox" id="showK" checked> KataGo</label><label><input type="checkbox" id="showV" checked> 评分</label></div><p id="empty"></p>
+<div id="kata"><h3>局面评估</h3><div class="metrics" id="rootStats"></div><div class="chartbox"><canvas id="chart" tabindex="0" aria-label="黑方胜率与目差曲线，点击或使用左右方向键定位"></canvas><small>绿线看左轴黑胜率，棕色虚线看右轴黑目差。点按曲线定位手数。</small></div><details><summary id="candTitle"></summary><table><thead><tr><th>盘标 / 候选</th><th>黑胜率</th><th>黑目差</th><th>候选目损¹</th></tr></thead><tbody id="cand"></tbody></table><small>¹ 目损为当前行棋方相对一选的预计损失。</small><p id="pv"></p></details></div>
+<div id="v32"><h3>逐手评分</h3><p id="tag"></p><div class="metrics" id="auditStats"></div><details><summary>双方发挥与阶段分</summary><div id="stages"></div><small>分数沿用本局评分摘要，缺项显示为「—」。</small></details></div></aside></main>
 <script id="payload" type="application/json">__REVIEW_DATA__</script><script>
 const {frames,analysis}=JSON.parse(document.getElementById('payload').textContent);
 const el=id=>document.getElementById(id),last=frames.length-1,letters="ABCDEFGHJKLMNOPQRSTUVWXYZ";

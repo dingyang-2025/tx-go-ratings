@@ -1,18 +1,58 @@
-"""Local navigation for the existing ratings site and staging archive."""
-import streamlit as st
+"""Streamlit host for the public, read-only tournament site."""
+import gzip
+import hashlib
+import json
+from pathlib import Path
 
-pages = [
-    st.Page("ratings_app.py", title="等级分与原站功能", default=True),
-    st.Page("archive_app.py", title="赛事档案与复盘"),
-]
-navigation = st.navigation(pages, position="hidden")
-st.html("""<style>
-.stMainBlockContainer.block-container{padding-top:3.9rem}
-.st-key-site_nav{border-bottom:1px solid #d7e0da;padding-bottom:.25rem}
-.st-key-site_nav a{min-height:44px;display:flex;align-items:center}
-.st-key-site_nav a[aria-current="page"]{font-weight:650}
-</style>""")
-with st.container(horizontal=True, gap="small",key="site_nav"):
-    for page in pages:
-        st.page_link(page, width="content")
-navigation.run()
+import streamlit as st
+import streamlit.components.v1 as components
+
+from site_catalog import detail
+
+ROOT = Path(__file__).resolve().parent
+FRONTEND = ROOT / "frontend"
+st.set_page_config(page_title="腾讯围棋协会", page_icon="⚫", layout="wide", initial_sidebar_state="collapsed")
+ui = components.declare_component("association", path=str(FRONTEND))
+
+
+@st.cache_resource
+def catalog():
+    path = FRONTEND / "catalog.json.gz"
+    return json.loads(gzip.decompress(path.read_bytes())), hashlib.sha256(path.read_bytes()).hexdigest()[:14]
+
+
+@st.cache_data(max_entries=6, show_spinner=False)
+def selected_game(gid, version):
+    data, _ = catalog()
+    return detail(data["games"].get(gid))
+
+
+def site():
+    st.html("""<style>header[data-testid="stHeader"],[data-testid="stToolbar"],footer{display:none}
+    .stMainBlockContainer.block-container{max-width:none;padding:0}
+    [data-testid="stCustomComponentV1"]{display:block;width:100%;height:100dvh!important;border:none}
+    [data-testid="stMain"]{overflow:hidden}</style>""")
+    data, version = catalog()
+    message = st.session_state.get("association_view")
+    if isinstance(message, dict) and message.get("seq") != st.session_state.get("handled"):
+        st.session_state.handled = message.get("seq")
+        route = message.get("route", {})
+        if isinstance(route, dict) and all(isinstance(k,str) and isinstance(v,str) and len(v)<=500 for k,v in route.items()):
+            if dict(st.query_params) != route:
+                st.query_params.from_dict(route)
+    route = dict(st.query_params)
+    if "source" in route and route["source"] in data["sources"]:
+        route = {"page":"game","id":data["sources"][route["source"]]}
+    payload = None
+    if route.get("page") in ("game","games") and route.get("id") in data["games"]:
+        payload = selected_game(route["id"],version)
+    ui(version=version, route=route, ack=st.session_state.get("handled"), detail=payload,
+       key="association_view", default=None)
+
+
+def legacy_address():
+    site()
+
+
+st.navigation([st.Page(site,title="腾讯围棋协会",default=True),
+               st.Page(legacy_address,title="赛事档案",url_path="archive_app")],position="hidden").run()

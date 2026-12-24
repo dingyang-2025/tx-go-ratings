@@ -1,0 +1,72 @@
+"use strict";
+let loadedVersion, boot, awaiting="", detailAck="", detailCache=new Map();
+const post=(type,fields)=>parent.postMessage({isStreamlitMessage:true,type,...fields},"*");
+const ready=()=>post("streamlit:componentReady",{apiVersion:1});
+const height=()=>post("streamlit:setFrameHeight",{height:Math.max(420,window.innerHeight)});
+ready();height();
+function render(){
+ const page=route.page||"rank", active=({player:"rank",stats:"rank",game:"games"})[page]||page;
+ $("#nav").innerHTML=[["rank","排行"],["events","赛事"],["games","对局"]].map(([id,label])=>link(label,{page:id},id===active?"active":"")).join("");
+ const screens={rank:rankPage,player:playerPage,stats:statsPage,events:eventPage,games:gamesPage,game:gamePage};
+ $("#app").innerHTML=(screens[page]||rankPage)();
+ mountBoard();
+}
+function go(next,restore=true){
+ const pane=$("#results-list");
+ if(pane)sessionStorage.setItem("pane:"+encoded({...route,id:null,collapse:null}),String(pane.scrollTop));
+ sessionStorage.setItem("scroll:"+encoded(route),String(window.scrollY));
+ route=clean(next);awaiting=String(Date.now())+Math.random();render();
+ const target=restore?Number(sessionStorage.getItem("scroll:"+encoded(route))||0):0;
+ window.scrollTo(0,target);
+ const list=$("#results-list");
+ if(list&&restore)list.scrollTop=Number(sessionStorage.getItem("pane:"+encoded({...route,id:null,collapse:null}))||0);
+ post("streamlit:setComponentValue",{dataType:"json",value:{seq:awaiting,route}});
+}
+window.addEventListener("message",async ev=>{
+ if(ev.source!==parent||ev.data?.type!=="streamlit:render")return;
+ const a=ev.data.args;
+ try{
+  if(loadedVersion!==a.version){
+   loadedVersion=a.version;
+   boot=fetch("catalog.json.gz?v="+encodeURIComponent(a.version)).then(async response=>{
+    if(!response.ok)throw Error("读取失败");
+    const bytes=new Uint8Array(await response.arrayBuffer());
+    const stream=new Blob([bytes]).stream();
+    initCatalog(await new Response(bytes[0]===31&&bytes[1]===139?stream.pipeThrough(new DecompressionStream("gzip")):stream).json());
+   });
+  }
+  await boot;
+  if(awaiting && a.ack!==awaiting)return;
+  awaiting="";
+  if(a.detail){
+   detailCache.set(a.detail.id,a.detail);
+   while(detailCache.size>2)detailCache.delete(detailCache.keys().next().value);
+  }
+  const next=clean(a.route||{});
+  if(!$("#nav").children.length||encoded(next)!==encoded(route)){
+   route=next;render();window.scrollTo(0,Number(sessionStorage.getItem("scroll:"+encoded(route))||0));
+  }else mountBoard();
+ }catch(err){$("#app").innerHTML=empty("公开数据载入失败，请刷新重试。");console.error(err);}
+});
+document.addEventListener("click",ev=>{
+ const a=ev.target.closest("a[data-route]");
+ if(a&&!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey){ev.preventDefault();go(Object.fromEntries(new URLSearchParams(a.dataset.route)));return;}
+ const row=ev.target.closest(".row");if(row&&!ev.target.closest("a,button,input")){row.querySelector(".end a")?.click();return;}
+ if(ev.target.id==="export-ranking")exportRanking();
+ if(ev.target.id==="copy-sgf"){
+  const text=detailCache.get(route.id)?.sgf;
+  if(!text)return;
+  const status=$("#copy-status"),box=$("#sgf-text");
+  const fallback=()=>{box.parentElement.open=true;box.focus();box.select();status.textContent="已选中完整棋谱，请复制。";};
+  try{navigator.clipboard.writeText(text).then(()=>status.textContent="完整棋谱已复制。",fallback);}catch{fallback();}
+ }
+});
+document.addEventListener("change",ev=>{
+ const key=ev.target.dataset.filter;if(!key)return;
+ const next={...route,[key]:ev.target.value,pg:null,playerpg:null};
+ if(key==="event" && route.page==="events"){delete next.view;delete next.round;delete next.book;}
+ if(key==="changeKind"){delete next.changeEvent;delete next.changeRound;}
+ if(key==="changeEvent")delete next.changeRound;
+ if(route.page==="games")delete next.id;
+ go(next,false);
+});
