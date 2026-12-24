@@ -1,5 +1,4 @@
 "use strict";
-let rankExport=[];
 function editionKey(id){return id.startsWith("tx-")?id.split("-").slice(0,2).join("-"):id;}
 function scopeMatch(g,key){return !key||g.event===key||editionKey(g.event)===key||(shortEvent(key)==="团体赛"&&g.event.startsWith(key));}
 function scopes(){
@@ -35,7 +34,6 @@ function rankPage(){
   return {n,p,rank:i+1,diff,count:sample.length};
  }).filter(({p})=>activity==="all"||(activity==="active"?p.last>=threshold:p.last<threshold)).map((row,i)=>({...row,rank:i+1})).filter(({n})=>n.includes((route.search||"").trim()));
  if(route.sort==="change")list.sort((a,b)=>(b.diff??-Infinity)-(a.diff??-Infinity)||a.rank-b.rank);
- rankExport=list;
  const rounds=[...new Set(allGames.filter(g=>g.eligible&&scopeMatch(g,selected)&&g.round&&g.roundCertain!==false).map(g=>g.round))].sort(nat);
  return '<div class="head"><h1>等级分排行</h1></div>'+
  '<div class="controls">'+searchField("搜索棋手","search",route.search)+selectField("活跃度","activity",[["active","活跃"],["inactive","非活跃"],["all","全部棋手"]],activity)+
@@ -47,13 +45,7 @@ function rankPage(){
  '<p class="sub">'+list.length+' 人 · 生涯至少 5 局计分对局才进入排行榜。榜位按当前活跃范围。活跃度只筛人；涨跌为所选计分局变化之和，未参赛显示 —。轮次有冲突的计分局仅计入整项赛事变化。</p>'+
  ((route.search||"").trim()&&listedNames.has(route.search.trim())?'<p>棋手档案　'+personLink(route.search.trim())+'</p>':"")+
  (list.length?visiblePage(list,part=>'<table class="rank"><thead><tr><th>名次</th><th>棋手</th><th class="num">等级分</th><th class="num">涨跌</th><th class="num">选中局数</th></tr></thead><tbody>'+part.map(x=>'<tr><td>'+x.rank+'</td><td>'+personLink(x.n)+(x.p.status!=="稳定"?'<span class="tag">'+e(x.p.status)+'</span>':"")+'</td><td class="num">'+num(x.p.rating)+'</td><td class="num '+(x.diff<0?"negative":"positive")+'">'+delta(x.diff)+'</td><td class="num">'+x.count+'</td></tr>').join("")+'</tbody></table>',40):empty("没有符合条件的上榜棋手。"))+
- '<button id="export-ranking">导出当前榜单 CSV</button>'+
  link("评分排行 ›",{page:"scores"},"action");
-}
-function exportRanking(){
- const lines=[["全榜名次","棋手","等级分","范围内涨跌","范围内局数"],...rankExport.map(x=>[x.rank,x.n,num(x.p.rating),x.diff==null?"":num(x.diff),x.count])];
- const csv=lines.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));a.download="等级分排行.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
 }
 function trend(name,start){
  return {name,values:(people[name]?.games||[]).map(id=>games[id]).filter(g=>g.order>=start).map(g=>({x:Date.parse(g.order),y:g.rating[name][0]}))};

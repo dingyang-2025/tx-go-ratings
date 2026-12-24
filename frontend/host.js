@@ -98,7 +98,6 @@ document.addEventListener("click",ev=>{
  const a=ev.target.closest("a[data-route]");
  if(a&&!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey){ev.preventDefault();go(Object.fromEntries(new URLSearchParams(a.dataset.route)),a.classList.contains("crumb"));return;}
  const row=ev.target.closest(".row");if(row&&!ev.target.closest("a,button,input")){row.querySelector(".end a")?.click();return;}
- if(ev.target.id==="export-ranking")exportRanking();
  if(ev.target.id==="copy-sgf"){
   const text=detailCache.get(route.id)?.sgf;
   if(!text)return;
