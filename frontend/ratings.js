@@ -37,14 +37,14 @@ function rankPage(){
  if(route.sort==="change")list.sort((a,b)=>(b.diff??-Infinity)-(a.diff??-Infinity)||a.rank-b.rank);
  rankExport=list;
  const rounds=[...new Set(allGames.filter(g=>g.eligible&&scopeMatch(g,selected)&&g.round&&g.roundCertain!==false).map(g=>g.round))].sort(nat);
- return '<div class="head"><h1>等级分排行</h1><small>核验 v2 · 生涯至少 5 局</small></div>'+
+ return '<div class="head"><h1>等级分排行</h1></div>'+
  '<div class="controls">'+searchField("搜索棋手","search",route.search)+selectField("活跃度","activity",[["active","活跃"],["inactive","非活跃"],["all","全部棋手"]],activity)+
  (activity==="all"?"":selectField("有计分对局的期限","period",[["6","近半年"],["12","近一年"],["24","近两年"]],months))+
  '</div><details class="advanced" '+(route.changeKind||route.changeEvent||route.changeRound||route.sort?'open':'')+'><summary>涨跌与排序 · '+e(kind==="event"?eventLabel(selected).replace(/^tx-(\d+)$/,"第$1届"):kind==="year"?"本年度":"最近 10 局")+'</summary><div class="controls">'+
  selectField("变化范围","changeKind",[["event","指定赛事"],["ten","最近 10 局"],["year","本年度"]],kind)+
  (kind==="event"?selectField("赛事 / 届次","changeEvent",scopes(),selected)+selectField("轮次","changeRound",[["","全部轮次"],...rounds],round):"")+
  selectField("排序","sort",[["rating","按等级分"],["change","按涨分"]],route.sort||"rating")+'</div></details>'+
- '<p class="sub">'+list.length+' 人 · 榜位按当前活跃范围。活跃度只筛人；涨跌为所选计分局变化之和，未参赛显示 —。轮次有冲突的计分局仅计入整项赛事变化。</p>'+
+ '<p class="sub">'+list.length+' 人 · 生涯至少 5 局计分对局才进入排行榜。榜位按当前活跃范围。活跃度只筛人；涨跌为所选计分局变化之和，未参赛显示 —。轮次有冲突的计分局仅计入整项赛事变化。</p>'+
  ((route.search||"").trim()&&listedNames.has(route.search.trim())?'<p>棋手档案　'+personLink(route.search.trim())+'</p>':"")+
  (list.length?visiblePage(list,part=>'<table class="rank"><thead><tr><th>名次</th><th>棋手</th><th class="num">等级分</th><th class="num">涨跌</th><th class="num">选中局数</th></tr></thead><tbody>'+part.map(x=>'<tr><td>'+x.rank+'</td><td>'+personLink(x.n)+(x.p.status!=="稳定"?'<span class="tag">'+e(x.p.status)+'</span>':"")+'</td><td class="num">'+num(x.p.rating)+'</td><td class="num '+(x.diff<0?"negative":"positive")+'">'+delta(x.diff)+'</td><td class="num">'+x.count+'</td></tr>').join("")+'</tbody></table>',40):empty("没有符合条件的上榜棋手。"))+
  '<button id="export-ranking">导出当前榜单 CSV</button>'+
