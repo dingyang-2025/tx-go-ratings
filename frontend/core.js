@@ -59,8 +59,8 @@ function gameRow(g,person=""){
  const sides=sidesOf(g);
  const names=g.members?.length===4?'联棋 · '+sides.map(s=>s.map(personLink).join(" / ")).join(" 对 "):person?personLink(opp):personLink(g.p)+" · "+personLink(g.q);
  return '<article class="row '+(route.id===g.id?"selected":"")+'"><div class="players">'+names+
- '</div><div class="context">'+evtLink(g)+'<small>'+e([when(g),g.round,g.board].filter(Boolean).join(" · "))+'</small></div><div class="end">'+
- gameLink(g,g.score?"复盘 ›":g.record?"回放 ›":"赛果详情 ›")+'<small>'+e(result)+(g.state==="确认弃权"?" · 弃权":g.state==="轮空"?" · 轮空":"")+" · "+e(gameStatus(g))+(Number.isFinite(change)?" · "+delta(change):"")+'</small></div></article>';
+ '</div><div class="context">'+(person?e(eventLabel(g.event)):evtLink(g))+'<small>'+e([when(g),g.round,g.board].filter(Boolean).join(" · "))+'</small></div><div class="end">'+
+ (person?(g.record?gameLink(g,"复盘 ›"):""):gameLink(g,g.score?"复盘 ›":g.record?"回放 ›":"赛果详情 ›"))+'<small>'+e(result)+(g.state==="确认弃权"?" · 弃权":g.state==="轮空"?" · 轮空":"")+" · "+e(gameStatus(g))+(Number.isFinite(change)?" · "+delta(change):"")+'</small></div></article>';
 }
 function rankTable(headers,rows){
  return '<div class="scroll"><table><thead><tr>'+headers.map(h=>'<th>'+e(h)+'</th>').join("")+'</tr></thead><tbody>'+

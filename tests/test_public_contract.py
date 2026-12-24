@@ -17,6 +17,8 @@ class ReleaseContract(unittest.TestCase):
 
     def test_rating_history_matches_every_published_row(self):
         frame=pd.read_csv(ROOT/"data_current.csv").assign(Date=lambda f:pd.to_datetime(f.Date))
+        for col in ("Player1","Player2","Winner"):
+            frame[col]=frame[col].replace({"youngysu":"苏洋","mzwchen":"陈远腾","joshuaxchen":"陈翔"})
         baseline=calculate_ratings(frame,version="v2")
         self.assertEqual(len(frame),3026)
         for name,history in baseline.history.groupby("Name"):
@@ -96,3 +98,10 @@ class ReleaseContract(unittest.TestCase):
         old=[g for g in self.games.values() if g["event"]!="第二届捉早杯"]
         self.assertEqual(sum(g["eligible"] for g in old),3016)
         self.assertEqual(sum(g["score"]["moves"] for g in old if g.get("score")),130141)
+
+    def test_confirmed_identity_merge(self):
+        self.assertEqual(len(self.cat["people"]["苏洋"]["games"]),67)
+        self.assertNotIn("youngysu",self.cat["people"])
+        self.assertEqual(sum(bool(g.get("score")) for g in self.games.values()),677)
+        self.assertEqual(sum(g["eligible"] for g in self.games.values()),3026)
+        self.assertTrue(any(row.get("姓名")=="陈远腾" and row.get("原始姓名")=="mzwchen" for rows in self.cat["ranks"].values() for table in rows.values() for row in table))

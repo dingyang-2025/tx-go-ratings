@@ -39,6 +39,8 @@ function statsPage(){
  let html=link("‹ "+n+"的棋手档案",{page:"player",person:n},"crumb")+"<h1>"+e(n)+"的发挥统计</h1>"+
  '<div class="metric-grid">'+metrics(s).map((value,i)=>'<div><small>'+labels[i]+'</small><b>'+e(value)+'</b></div>').join("")+'</div>'+
  '<p class="sub">实战胜率含有明确胜负的已完成对局。发挥分、难度按盘等权，一选率、好手率、目损按本人有效手数汇总。大失误为原始目损超过 5 目的手数。</p>';
+ const stages=[0,1,2].map(i=>s.scored.map(g=>g.score.players[n].stage?.[i]).filter(Number.isFinite));
+ html+='<h2>阶段平均发挥分</h2><p>'+["开局","中盘","末段"].map((label,i)=>label+' '+num(stages[i].length?stages[i].reduce((a,b)=>a+b,0)/stages[i].length:null)+'（'+stages[i].length+' / '+s.scored.length+' 局有数据）').join(' · ')+'</p>';
  if(sorted.length)html+='<h2>单局发挥</h2>'+[["最高",sorted[0]],["最低",sorted.at(-1)]].map(([label,g])=>'<p>'+gameLink(g,label+" "+num(g.score.players[n].score)+" · 对 "+opponents(g,n).join(" / ")+" · "+(won(g,n)?"胜":"负")+" · "+eventLabel(g.event)+" "+g.round+" ›")+'</p>').join("");
  const years=new Map();
  for(const g of s.finished){const year=g.competitionYear||"年份待核";if(!years.has(year))years.set(year,new Map());const events=years.get(year);if(!events.has(g.event))events.set(g.event,[]);events.get(g.event).push(g);}

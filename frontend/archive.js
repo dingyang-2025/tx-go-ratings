@@ -53,7 +53,7 @@ function eventPage(){
 }
 function standingTable(items){
  if(!items.length)return empty("暂无公开行。");
- const cols=[...new Set(items.flatMap(Object.keys))],order=["排名","名次","姓名","选手名","队伍","BG","积分","个人积分"];
+ const cols=[...new Set(items.flatMap(Object.keys))].filter(k=>k!=="原始姓名"),order=["排名","名次","姓名","选手名","队伍","BG","积分","个人积分"];
  cols.sort((a,b)=>(order.includes(a)?order.indexOf(a):100)-(order.includes(b)?order.indexOf(b):100));
  return rankTable(cols,items.map(r=>cols.map(c=>["姓名","选手名"].includes(c)?personLink(r[c]):e(r[c]??"—"))));
 }

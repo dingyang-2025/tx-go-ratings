@@ -21,9 +21,9 @@ new ResizeObserver(height).observe($("#app"));
 new MutationObserver(height).observe($("#app"),{subtree:true,childList:true,attributes:true,characterData:true});
 ready();height();
 function render(){
- const page=route.page||"rank", active=({player:"rank",stats:"rank",game:"games"})[page]||page;
+ const page=route.page||"rank", active=({player:"rank",stats:"rank",scores:"rank",game:"games"})[page]||page;
  $("#nav").innerHTML=[["rank","排行"],["events","赛事"],["games","对局"]].map(([id,label])=>link(label,{page:id},id===active?"active":"")).join("");
- const screens={rank:rankPage,player:playerPage,stats:statsPage,events:eventPage,games:gamesPage,game:gamePage};
+ const screens={rank:rankPage,player:playerPage,stats:statsPage,scores:scoreRankPage,events:eventPage,games:gamesPage,game:gamePage};
  $("#app").innerHTML=(screens[page]||rankPage)();
  mountBoard();height();
 }
@@ -108,10 +108,11 @@ document.addEventListener("click",ev=>{
 });
 document.addEventListener("change",ev=>{
  const key=ev.target.dataset.filter;if(!key)return;
+ const previousScroll=scroller()?.scrollTop||0;
  const next={...route,[key]:ev.target.value,pg:null,playerpg:null};
  if(key==="event" && route.page==="events"){delete next.view;delete next.round;delete next.book;}
  if(key==="changeKind"){delete next.changeEvent;delete next.changeRound;}
  if(key==="changeEvent")delete next.changeRound;
  if(route.page==="games")delete next.id;
- go(next,false);
+ go(next,false);pendingScroll=previousScroll;height();
 });

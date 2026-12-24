@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / "public_data"
 REVIEW = PUBLIC / "review"
 CHAMPIONS = {"刘博东","彭天佐","彭雄伟","沈张毅","薛亦涵","赵东易","黄博阳","王行健"}
+PERSON_ALIASES={"youngysu":"苏洋","mzwchen":"陈远腾","joshuaxchen":"陈翔"}
 ALIASES = {
     "第四届预选": "第4届腾讯围棋大赛个人赛预选赛",
     "第10届腾讯围棋大赛个人赛A组": "第10届腾讯围棋大赛个人赛预选赛A组",
@@ -151,7 +152,17 @@ def snapshot(scores=None):
                 if key not in events:
                     edition, suffix = key.split("-")[1:]
                     register(f"第{edition}届腾讯围棋大赛{suffix}")
-                ranks[key][row[1]].append(json.loads(row[2]))
+                entry=json.loads(row[2])
+                for field in ("姓名","选手名"):
+                    value=entry.get(field)
+                    if not value: continue
+                    original=value
+                    if int(row[0].split()[-1])==17:
+                        value=re.sub(r"^[^-－]+[-－]","",value)
+                        value=re.sub(r"\s*[（(][^）)]*[）)]","",value).rstrip("女男").strip()
+                    value=PERSON_ALIASES.get(value,value)
+                    if value!=original: entry[field]=value;entry["原始姓名"]=original
+                ranks[key][row[1]].append(entry)
         for row in conn.execute("""select game_id,record_id from game_record where sgf_text is not null
                 and capture_status='已取得' and validation in
                 ('双方及胜者一致','双方及胜者一致_别名复核','唯一候选_胜者一致','多盘别名或繁简核对_双方胜者一致','赛事棋谱及参赛座次确认')"""):
@@ -159,6 +170,12 @@ def snapshot(scores=None):
     df=pd.read_csv(ROOT/"data_current.csv",keep_default_na=False)
     ids=[rating_keys[tuple(r)].popleft() for r in df.itertuples(index=False,name=None)]
     assert not any(rating_keys.values()) and len(ids)==len(set(ids))
+    for g in games.values():
+        for field in ("p","q","win","forfeit"):
+            if g.get(field) in PERSON_ALIASES:
+                g[field]=PERSON_ALIASES[g[field]]
+    for field in ("Player1","Player2","Winner"):
+        df[field]=df[field].replace(PERSON_ALIASES)
     df.index=ids
     df["Date"]=pd.to_datetime(df.Date)
     hist=calculate_ratings(df,version="v2").history
@@ -172,6 +189,9 @@ def snapshot(scores=None):
                       status=rating_status(row.Effective_Games_After),nextK=k_factor_for(row.Effective_Games_After))
     scores = score_index() if scores is None else scores
     for gid,s in scores.items():
+        s["black"]=PERSON_ALIASES.get(s["black"],s["black"])
+        s["white"]=PERSON_ALIASES.get(s["white"],s["white"])
+        s["players"]={PERSON_ALIASES.get(name,name):value for name,value in s["players"].items()}
         assert games[gid]["record"]==s["record"]
         games[gid]["score"]=s
     years=defaultdict(set)

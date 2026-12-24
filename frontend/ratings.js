@@ -20,7 +20,7 @@ function cutoff(months){
  now.setDate(Math.min(day,last));return now.toLocaleDateString("sv-SE");
 }
 function rankPage(){
- const kind=route.changeKind||"event", activity=route.activity||"active", months=Number(route.period||24);
+ const kind=route.changeKind||"year", activity=route.activity||"active", months=Number(route.period||24);
  const latest=recent(allGames.filter(g=>g.eligible&&g.source&&g.order))[0];
  const selected=route.changeEvent||editionKey(latest.event);
  const round=route.changeRound||"", threshold=cutoff(months), year=String(new Date().getFullYear());
@@ -48,9 +48,7 @@ function rankPage(){
  ((route.search||"").trim()&&listedNames.has(route.search.trim())?'<p>棋手档案　'+personLink(route.search.trim())+'</p>':"")+
  (list.length?visiblePage(list,part=>'<table class="rank"><thead><tr><th>名次</th><th>棋手</th><th class="num">等级分</th><th class="num">涨跌</th><th class="num">选中局数</th></tr></thead><tbody>'+part.map(x=>'<tr><td>'+x.rank+'</td><td>'+personLink(x.n)+(x.p.status!=="稳定"?'<span class="tag">'+e(x.p.status)+'</span>':"")+'</td><td class="num">'+num(x.p.rating)+'</td><td class="num '+(x.diff<0?"negative":"positive")+'">'+delta(x.diff)+'</td><td class="num">'+x.count+'</td></tr>').join("")+'</tbody></table>',40):empty("没有符合条件的上榜棋手。"))+
  '<button id="export-ranking">导出当前榜单 CSV</button>'+
- '<details><summary>历史口径对照</summary><p class="sub">独立的历史快照，当前排行及棋手档案使用核验 v2。</p>'+
- selectField("历史快照","legacyMode",[["","选择快照"],["old","原公开赛果 · v2"],["v1","2026-09-08 迁移快照 · v1"]],route.legacyMode||"")+
- (route.legacyMode?rankTable(["棋手","历史等级分"],(route.legacyMode==="v1"?catalog.legacy.map(r=>[r.name,+r.rating_exact]):catalog.oldRatings).filter(([n])=>n.includes(route.search||"")).map(([n,v])=>[e(n),num(v)])):"")+'</details>';
+ link("评分排行 ›",{page:"scores"},"action");
 }
 function exportRanking(){
  const lines=[["全榜名次","棋手","等级分","范围内涨跌","范围内局数"],...rankExport.map(x=>[x.rank,x.n,num(x.p.rating),x.diff==null?"":num(x.diff),x.count])];
@@ -74,7 +72,7 @@ function playerPage(){
  const cmp=route.compare||"", period=route.trendPeriod||"0", start=period==="0"?"":cutoff(Number(period));
  const rel=new Map();
  for(const g of history){const other=g.p===n?g.q:g.p;if(!rel.has(other))rel.set(other,[0,0]);const record=rel.get(other);record[g.win===n?0:1]++;}
- const minimum=Math.max(1,Number(route.minGames||5)), mode=route.relation||"frequent";
+ const minimum=3, mode=route.relation||"frequent";
  const rows=[...rel.entries()].map(([name,[w,l]])=>({name,w,l,t:w+l,rate:w/(w+l)})).filter(v=>v.t>=minimum&&
  (mode==="even"?Math.abs(v.rate-.5)<=.1:mode==="ahead"?v.rate>=.65:mode==="behind"?v.rate<=.35:true));
  rows.sort((a,b)=>(mode==="even"?Math.abs(a.rate-.5)-Math.abs(b.rate-.5):mode==="ahead"?b.rate-a.rate:mode==="behind"?a.rate-b.rate:0)||b.t-a.t||nat(a.name,b.name));
@@ -86,23 +84,19 @@ function playerPage(){
  '<h2>等级分走势</h2><div class="controls">'+selectField("时间范围","trendPeriod",[["0","全部时间"],["36","近三年"],["12","近一年"],["6","近半年"]],period)+searchField("比较另一位棋手","compare",cmp,"names")+'</div>'+
  chart([trend(n,start),...(own(people,cmp)&&cmp!==n?[trend(cmp,start)]:[])])+'<small>绿线 '+e(n)+(own(people,cmp)&&cmp!==n?" · 棕线 "+e(cmp):"")+' · 时间按评级排序日期</small>'+
  '<h2>交手关系</h2><div class="controls">'+selectField("关系","relation",[["frequent","交手最多"],["even","势均力敌"],["ahead","明显占优"],["behind","明显不利"]],mode)+
- selectField("最小样本","minGames",["5","8","10","20"],String(minimum))+'</div><small>势均力敌为胜率 40–60%，占优 ≥65%，不利 ≤35%。点胜负记录查完整交手。</small>'+
+ "最少 3 局"+'</div><small>势均力敌为胜率 40–60%，占优 ≥65%，不利 ≤35%。点胜负记录查完整交手。</small>'+
  (rows.length?rankTable(["对手","交手","胜负记录"],rows.slice(0,10).map(v=>[personLink(v.name),e(v.t+" 局"),link(v.w+" 胜 "+v.l+" 负",{...route,op:v.name,playerpg:null})])):empty("该门槛下暂无符合条件的对手。"))+
- scoreStats(n,allPerson)+
- '<details><summary>逐局计分参数与历史极值</summary><p>巅峰 '+num(Math.max(...history.map(g=>g.rating[n][0])))+' · 最低 '+num(Math.min(...history.map(g=>g.rating[n][0])))+'</p>'+
- rankTable(["赛事 / 轮次","对手","赛后分","变化","K × 权重"],history.slice(-20).reverse().map(g=>[gameLink(g,g.round||eventLabel(g.event)),personLink(g.p===n?g.q:g.p),num(g.rating[n][0]),delta(g.rating[n][1]),g.rating[n][2]+" × "+g.rating[n][3]]))+'</details>';
+ scoreStats(n,allPerson);
 }
+
 function scoreStats(n,history){
- const scope=route.scoreEvent||"",period=route.scorePeriod||"0",since=period==="0"?"":cutoff(+period);
- const eligible=statsSample(n,history.filter(g=>scopeMatch(g,scope)&&(!since||g.order>=since))).finished;
- const scored=eligible.filter(g=>g.score?.players[n]);
- const sides=scored.map(g=>g.score.players[n]);
- const mean=arr=>{const vals=arr.filter(Number.isFinite);return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;};
- const weighted=key=>{let total=0,count=0;for(const s of sides){total+=s[key][0];count+=s[key][1];}return count?total/count:null;};
- const scopeOptions=[...new Set(history.map(g=>g.event))].sort(nat).map(id=>[id,eventLabel(id)]);
- return '<h2>发挥分</h2>'+link("Check My Stats · 查看详细统计",{page:"stats",person:n,back:originRoute()},"action")+'<div class="controls">'+selectField("统计赛事","scoreEvent",[["","全部赛事"],...scopeOptions],scope)+selectField("统计期间","scorePeriod",[["0","全部时间"],["12","近一年"],["36","近三年"]],period)+'</div>'+
- '<p>'+scored.length+' / '+eligible.length+' 局已评分 · '+sides.reduce((a,s)=>a+s.loss[1],0)+' 手可计算原始目损</p>'+
- (scored.length?'<p><b>逐局平均发挥分 '+num(mean(sides.map(s=>s.score)))+'</b> · 一选率 '+pct(weighted("first"),1)+' · 好手率 '+pct(weighted("good"),1)+' · 原始均损 '+num(weighted("loss"),2)+' 目</p><p class="sub">发挥分每局等权；一选率、好手率和均损按各自有效手数汇总。</p>'+
- rankTable(["开局平均","中盘平均","末段平均"],[[0,1,2].map(i=>num(mean(sides.map(s=>s.stage[i]))))])+
- '<details><summary>查看 '+scored.length+' 局评分样本</summary>'+scored.slice().reverse().map(g=>gameRow(g,n)).join("")+'</details>':empty("当前范围暂无可归属的个人评分。"));
+ const sample=statsSample(n,history),sides=sample.scored.map(g=>g.score.players[n]);
+ const moves=sides.reduce((sum,p)=>sum+(p.loss?.[1]||0),0);
+ return '<h2>发挥分</h2><p>'+sample.scored.length+' / '+sample.finished.length+' 局已评分 · '+moves+' 手可计算原始目损</p><p>逐局平均发挥分 '+num(sample.score)+' · 一选率 '+pct(sample.first,1)+' · 好手率 '+pct(sample.good,1)+' · 原始均损 '+num(sample.loss,2)+' 目</p>'+link("Check My Stats · 查看详细统计",{page:"stats",person:n,back:originRoute()},"action");
+}
+function scoreRankPage(){
+ const sort=route.metric||"score";
+ const list=[...listedNames].map(name=>({name,stat:statsSample(name,allGames.filter(g=>hasPlayer(g,name)))})).filter(x=>x.stat.scored.length);
+ list.sort((a,b)=>{const x=a.stat[sort],y=b.stat[sort];return x==null?1:y==null?-1:(sort==="loss"?x-y:y-x)||nat(a.name,b.name)});
+ return '<h1>评分排行</h1>'+link("‹ 等级分排行",{page:"rank"},"crumb")+'<div class="controls">'+selectField("排序指标","metric",[["score","平均发挥分"],["first","一选率"],["good","好手率"],["loss","原始均损"]],sort)+'</div><p class="sub">按已评分样本统计，样本数量不同，比较时请留意。发挥分每局等权，其他指标按有效手数汇总。</p>'+visiblePage(list,part=>rankTable(["名次","棋手","已评分","发挥分","一选率","好手率","原始均损"],part.map((x,i)=>[e(list.indexOf(x)+1),personLink(x.name),e(x.stat.scored.length),num(x.stat.score),pct(x.stat.first,1),pct(x.stat.good,1),num(x.stat.loss,2)])),30);
 }
