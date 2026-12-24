@@ -26,7 +26,7 @@ function gameLink(g,label,cls=""){
  return link(label,target,cls);
 }
 function personLink(name){return listedNames.has(name)?link(name,{page:"player",person:name,back:originRoute()}):e(name||"—");}
-function evtLink(g){return link(events[g.event]||g.event,{page:"events",event:g.event});}
+function evtLink(g){return link(eventLabel(g.event),{page:"events",event:g.event});}
 function gameStatus(g){return g.score?"已评分":g.record?"有谱未评":"无公开谱";}
 function selectField(label,key,choices,value){
  return '<label>'+e(label)+'<select data-filter="'+e(key)+'" aria-label="'+e(label)+'">'+opts(choices).map(([id,v])=>'<option value="'+e(id)+'" '+(String(value)===String(id)?"selected":"")+'>'+e(v)+'</option>').join("")+'</select></label>';
@@ -38,10 +38,10 @@ function empty(msg){return '<p class="empty">'+e(msg)+'</p>';}
 function backLink(){
  return route.back?link("‹ 返回结果",Object.fromEntries(new URLSearchParams(route.back)),"crumb"):"";
 }
-function eventLabel(id){return events[id]||id;}
-function series(id){return id.startsWith("tx-")?"腾讯围棋大赛":id.includes("捉早")?"捉早杯 / 贺岁杯":"菜鸡杯";}
+function eventLabel(id){return id==="捉早杯"?"第一届捉早杯":events[id]||id;}
+function series(id){return id.startsWith("tx-")?"腾讯围棋大赛":"其他赛事";}
 function edition(id){return Number(id.match(/^tx-(\d+)-/)?.[1]||0);}
-function shortEvent(id){return id.replace(/^tx-\d+-/,"");}
+function shortEvent(id){return id.startsWith("tx-")?id.replace(/^tx-\d+-/,""):eventLabel(id);}
 function eventOptions(){return stageKeys.map(id=>[id,eventLabel(id)]);}
 function when(g){return g.date|| (edition(g.event)?"第"+edition(g.event)+"届":"日期未载");}
 function recent(list){return [...list].sort((a,b)=>(b.order||b.date||"").localeCompare(a.order||a.date||"")||nat(a.round,b.round)||nat(a.board,b.board));}

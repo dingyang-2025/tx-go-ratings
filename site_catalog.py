@@ -226,11 +226,6 @@ def detail(g):
 
 if __name__=="__main__":
     catalog=snapshot()
-    with (ROOT/"snapshots/rating_v1_2026-09-08.csv").open() as stream:
-        catalog["legacy"]=list(csv.DictReader(stream))
-    old_frame=pd.read_csv(ROOT/"data.csv")
-    old_frame["Date"]=pd.to_datetime(old_frame.Date)
-    catalog["oldRatings"]=sorted(calculate_ratings(old_frame,version="v2").ratings.items(),key=lambda item: -item[1])
     raw=json.dumps(catalog,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()
     (ROOT/"frontend/catalog.json.gz").write_bytes(gzip.compress(raw,mtime=0))
     print(len(catalog["games"]),"archive entries,",len(raw),"uncompressed bytes")

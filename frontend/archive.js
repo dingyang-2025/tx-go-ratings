@@ -11,7 +11,7 @@ function eventPage(){
  const id=route.event||"";
  if(!id){
   let out='<h1>赛事档案</h1>';
-  for(const family of ["腾讯围棋大赛","捉早杯 / 贺岁杯","菜鸡杯"]){
+  for(const family of ["腾讯围棋大赛","其他赛事"]){
    const editions=[...new Set(stageKeys.filter(id=>series(id)===family).map(editionKey))];
    out+='<h2>'+family+'</h2><div class="grid">'+editions.map(k=>{
     const stages=orderedStages(stageKeys.filter(id=>editionKey(id)===k));
