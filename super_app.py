@@ -34,8 +34,8 @@ def selected_game(gid, version, board_stamp):
 def site():
     st.html("""<style>header[data-testid="stHeader"],[data-testid="stToolbar"],footer{display:none}
     .stMainBlockContainer.block-container{max-width:none;padding:0}
-    [data-testid="stCustomComponentV1"]{display:block;width:100%;height:100dvh!important;border:none}
-    [data-testid="stMain"]{overflow:hidden}</style>""")
+    [data-testid="stCustomComponentV1"]{display:block;width:100%;border:none}
+    </style>""")
     data, version = catalog()
     message = st.session_state.get("association_view")
     if isinstance(message, dict) and message.get("seq") != st.session_state.get("handled"):

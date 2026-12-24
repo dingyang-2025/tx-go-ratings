@@ -39,12 +39,13 @@ function statsPage(){
  let html=link("‹ "+n+"的棋手档案",{page:"player",person:n},"crumb")+"<h1>"+e(n)+"的发挥统计</h1>"+
  '<div class="metric-grid">'+metrics(s).map((value,i)=>'<div><small>'+labels[i]+'</small><b>'+e(value)+'</b></div>').join("")+'</div>'+
  '<p class="sub">实战胜率含有明确胜负的已完成对局。发挥分、难度按盘等权，一选率、好手率、目损按本人有效手数汇总。大失误为原始目损超过 5 目的手数。</p>';
- if(sorted.length)html+='<h2>单局发挥</h2>'+[["最高",sorted[0]],["最低",sorted.at(-1)]].map(([label,g])=>'<p>'+gameLink(g,label+" "+num(g.score.players[n].score)+" · "+eventLabel(g.event)+" "+g.round+" ›")+'</p>').join("");
+ if(sorted.length)html+='<h2>单局发挥</h2>'+[["最高",sorted[0]],["最低",sorted.at(-1)]].map(([label,g])=>'<p>'+gameLink(g,label+" "+num(g.score.players[n].score)+" · 对 "+opponents(g,n).join(" / ")+" · "+(won(g,n)?"胜":"负")+" · "+eventLabel(g.event)+" "+g.round+" ›")+'</p>').join("");
  const years=new Map();
- for(const g of items){const year=g.competitionYear||"年份待核";if(!years.has(year))years.set(year,new Map());const events=years.get(year);if(!events.has(g.event))events.set(g.event,[]);events.get(g.event).push(g);}
+ for(const g of s.finished){const year=g.competitionYear||"年份待核";if(!years.has(year))years.set(year,new Map());const events=years.get(year);if(!events.has(g.event))events.set(g.event,[]);events.get(g.event).push(g);}
  html+='<h2>逐年赛事</h2><small>按赛事所属年度归档；跨年赛季保留实际对局日期。赛事另记的弃权与轮空不进入实战胜率。</small>';
  for(const [i,[year,events]] of [...years].sort((a,b)=>(Number(b[0])||0)-(Number(a[0])||0)).entries()){
-  html+='<details '+(i===0?'open':'')+'><summary>'+e(year)+' · '+events.size+' 项赛事</summary>';
+  const annual=statsSample(n,[...events.values()].flat());
+  html+='<details '+(i===0?'open':'')+'><summary>'+e(year)+' · '+annual.finished.length+' 局 · 胜率 '+pct(annual.finished.length?annual.wins/annual.finished.length:null,1)+' · 已评分 '+annual.scored.length+' 局 · 发挥分 '+num(annual.score)+' · 一选 '+pct(annual.first,1)+' · 好手 '+pct(annual.good,1)+' · 均损 '+num(annual.loss,2)+'</summary>';
   for(const [id,list] of events){
    const t=statsSample(n,list);
    html+='<section class="stat-event"><h3>'+link(eventLabel(id),{page:"events",event:id})+'</h3><p>'+t.finished.length+' 局实战 · '+t.wins+' 胜 · 胜率 '+metrics(t)[1]+' · 已评分 '+t.scored.length+' 局</p><p class="sub">'+labels.slice(3).map((k,j)=>k+' '+metrics(t)[j+3]).join('　')+'</p>'+

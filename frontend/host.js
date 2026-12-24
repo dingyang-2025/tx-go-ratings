@@ -4,7 +4,10 @@ try{browserHistory=top.location.origin===location.origin;}catch{}
 let loadedVersion, boot, awaiting="", detailAck="", detailCache=new Map();
 const post=(type,fields)=>parent.postMessage({isStreamlitMessage:true,type,...fields},"*");
 const ready=()=>post("streamlit:componentReady",{apiVersion:1});
-const height=()=>post("streamlit:setFrameHeight",{height:Math.max(420,window.innerHeight)});
+let heightTimer;
+const height=()=>{clearTimeout(heightTimer);heightTimer=setTimeout(()=>post("streamlit:setFrameHeight",{height:Math.max(420,document.body.scrollHeight,document.documentElement.scrollHeight)}),40);};
+new ResizeObserver(height).observe(document.documentElement);
+new MutationObserver(height).observe(document.documentElement,{subtree:true,childList:true,attributes:true});
 ready();height();
 function render(){
  const page=route.page||"rank", active=({player:"rank",stats:"rank",game:"games"})[page]||page;

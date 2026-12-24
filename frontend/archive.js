@@ -97,7 +97,7 @@ function gamesPage(){
   (!result||(result==="black"?g.score&&g.win===g.score.black:result==="white"?g.score&&g.win===g.score.white:
    result==="win"?who&&won(g,who)===true:result==="loss"?who&&won(g,who)===false:g.state===result)));
  rows=recent(rows);
- if(route.sort!=="date")rows.sort((a,b)=>edition(b.event)-edition(a.event));
+ if(route.sort==="edition")rows.sort((a,b)=>edition(b.event)-edition(a.event));
  const years=[...new Set(allGames.map(g=>g.competitionYear).filter(Boolean))].sort().reverse();
  const selected=games[route.id],mobile=matchMedia("(max-width:760px)").matches;
  if(selected&&(mobile||route.collapse==="yes"))return gamePage(true);
@@ -105,7 +105,7 @@ function gamesPage(){
  '<div class="controls">'+searchField("棋手","who",who,"names")+searchField("对手","other",other,"names")+
  selectField("赛事","scope",[["","全部赛事"],...scopes()],scope)+selectField("赛事年度","year",[["","全部年份"],...years],year)+'</div>'+
  '<div class="controls">'+selectField("赛果","result",[["","全部赛果"],["win","指定棋手胜"],["loss","指定棋手负"],["black","黑胜（已知黑白）"],["white","白胜（已知黑白）"],["确认弃权","弃权"],["轮空","轮空"]],result)+
- selectField("评分","scored",[["","全部状态"],["yes","已评分"],["no","未评分"]],scored)+selectField("排序","sort",[["edition","届次从新到旧"],["date","日期从新到旧"]],route.sort||"edition")+
+ selectField("评分","scored",[["","全部状态"],["yes","已评分"],["no","未评分"]],scored)+selectField("排序","sort",[["edition","届次从新到旧"],["date","日期从新到旧"]],route.sort||"date")+
  link("清除筛选",{page:"games"})+'</div><p class="sub">'+rows.length+' 条 · 指定棋手胜负按第一个姓名匹配；年份按赛事所属年度。</p>';
  if(!rows.length)return html+empty("没有符合条件的对局。可调整筛选或切换全部对局。");
  const list=visiblePage(rows,part=>part.map(g=>gameRow(g)).join(""),20);
@@ -155,5 +155,5 @@ function mountBoard(){
  const box=document.createElement("textarea");box.id="sgf-text";box.readOnly=true;box.value=d.sgf;box.style.width="100%";box.rows=4;box.setAttribute("aria-label","完整 SGF 文本");details.append(box);
  const copy=document.createElement("button");copy.id="copy-sgf";copy.textContent="复制完整 SGF";
  const status=document.createElement("span");status.id="copy-status";status.className="copy-feedback";status.setAttribute("role","status");
- slot.append(copy,status,details);
+ slot.prepend(copy,status);slot.append(details);
 }
