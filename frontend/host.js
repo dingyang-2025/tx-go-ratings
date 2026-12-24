@@ -4,22 +4,33 @@ try{browserHistory=top.location.origin===location.origin;}catch{}
 let loadedVersion, boot, awaiting="", detailAck="", detailCache=new Map();
 const post=(type,fields)=>parent.postMessage({isStreamlitMessage:true,type,...fields},"*");
 const ready=()=>post("streamlit:componentReady",{apiVersion:1});
-let heightTimer;
-const height=()=>{clearTimeout(heightTimer);heightTimer=setTimeout(()=>post("streamlit:setFrameHeight",{height:Math.max(420,document.body.scrollHeight,document.documentElement.scrollHeight)}),40);};
-new ResizeObserver(height).observe(document.documentElement);
-new MutationObserver(height).observe(document.documentElement,{subtree:true,childList:true,attributes:true});
+let heightTimer, pendingScroll=null;
+const scroller=()=>{try{return parent.document.querySelector('[data-testid="stMain"]')||parent.document.scrollingElement;}catch{return null;}};
+const scrollToParent=value=>{const el=scroller();if(el)el.scrollTop=value;};
+const height=()=>{
+ clearTimeout(heightTimer);
+ heightTimer=setTimeout(()=>{
+  const app=$("#app"), header=document.querySelector("body > header");
+  if(!app||!header)return;
+  const h=Math.ceil(Math.max(header.getBoundingClientRect().bottom,app.getBoundingClientRect().bottom)+window.scrollY);
+  post("streamlit:setFrameHeight",{height:Math.max(120,h)});
+  if(pendingScroll!==null){const target=pendingScroll;scrollToParent(target);setTimeout(()=>scrollToParent(target),100);setTimeout(()=>scrollToParent(target),400);pendingScroll=null;}
+ },40);
+};
+new ResizeObserver(height).observe($("#app"));
+new MutationObserver(height).observe($("#app"),{subtree:true,childList:true,attributes:true,characterData:true});
 ready();height();
 function render(){
  const page=route.page||"rank", active=({player:"rank",stats:"rank",game:"games"})[page]||page;
  $("#nav").innerHTML=[["rank","排行"],["events","赛事"],["games","对局"]].map(([id,label])=>link(label,{page:id},id===active?"active":"")).join("");
  const screens={rank:rankPage,player:playerPage,stats:statsPage,events:eventPage,games:gamesPage,game:gamePage};
  $("#app").innerHTML=(screens[page]||rankPage)();
- mountBoard();
+ mountBoard();height();
 }
 function go(next,restore=true,writeAddress=true){
  const pane=$("#results-list");
  if(pane)sessionStorage.setItem("pane:"+encoded({...route,id:null,collapse:null}),String(pane.scrollTop));
- sessionStorage.setItem("scroll:"+encoded(route),String(window.scrollY));
+ sessionStorage.setItem("scroll:"+encoded(route),String(scroller()?.scrollTop||0));
  route=clean(next);
  if(browserHistory&&writeAddress){
   const url=new URL(top.location.href);url.search=encoded(route);
@@ -27,7 +38,7 @@ function go(next,restore=true,writeAddress=true){
  }
  awaiting=String(Date.now())+Math.random();render();
  const target=restore?Number(sessionStorage.getItem("scroll:"+encoded(route))||0):0;
- window.scrollTo(0,target);
+ pendingScroll=target;height();
  const list=$("#results-list");
  if(list&&restore)list.scrollTop=Number(sessionStorage.getItem("pane:"+encoded({...route,id:null,collapse:null}))||0);
  post("streamlit:setComponentValue",{dataType:"json",value:{seq:awaiting,route,browserHistory}});
@@ -78,13 +89,13 @@ window.addEventListener("message",async ev=>{
    if(encoded(address)!==encoded(next)){go(address,true,false);return;}
   }
   if(!$("#nav").children.length||encoded(next)!==encoded(route)){
-   route=next;render();window.scrollTo(0,Number(sessionStorage.getItem("scroll:"+encoded(route))||0));
+   route=next;pendingScroll=0;render();
   }else mountBoard();
  }catch(err){$("#app").innerHTML=empty("公开数据载入失败，请刷新重试。");console.error(err);}
 });
 document.addEventListener("click",ev=>{
  const a=ev.target.closest("a[data-route]");
- if(a&&!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey){ev.preventDefault();go(Object.fromEntries(new URLSearchParams(a.dataset.route)));return;}
+ if(a&&!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey){ev.preventDefault();go(Object.fromEntries(new URLSearchParams(a.dataset.route)),a.classList.contains("crumb"));return;}
  const row=ev.target.closest(".row");if(row&&!ev.target.closest("a,button,input")){row.querySelector(".end a")?.click();return;}
  if(ev.target.id==="export-ranking")exportRanking();
  if(ev.target.id==="copy-sgf"){
