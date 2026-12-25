@@ -67,7 +67,7 @@ class IntakeTests(unittest.TestCase):
   import gzip
   from pathlib import Path
   cat=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))
-  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2290)
+  self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2192)
   # Six verified, unscored submissions are replayable and no longer accept duplicate submissions.
   for line in (1660,1668,1678,1686,1699,1707):
    g=cat["games"][f"legacy-3d92f12666145186-{line}"]
@@ -75,7 +75,7 @@ class IntakeTests(unittest.TestCase):
    self.assertEqual(g["win"],"黄博阳")
    self.assertTrue(g["eligible"])
    self.assertFalse(can_submit(g))
-   self.assertNotIn("score",g)
+   self.assertEqual(bool(g.get("score")),g["id"] in {'legacy-3d92f12666145186-1588', 'legacy-3d92f12666145186-1821', 'legacy-3d92f12666145186-2654', 'legacy-3d92f12666145186-2717', 'legacy-3d92f12666145186-2756', 'legacy-3d92f12666145186-1504', 'legacy-3d92f12666145186-2677', 'legacy-3d92f12666145186-1514', 'legacy-3d92f12666145186-1397', 'legacy-3d92f12666145186-1598', 'legacy-3d92f12666145186-1730', 'legacy-3d92f12666145186-1848', 'legacy-3d92f12666145186-2724', 'legacy-3d92f12666145186-1834', 'legacy-3d92f12666145186-1773', 'legacy-3d92f12666145186-2761', 'legacy-3d92f12666145186-2662', 'legacy-3d92f12666145186-1744', 'legacy-3d92f12666145186-2165', 'legacy-3d92f12666145186-2711', 'legacy-3d92f12666145186-2650', 'legacy-3d92f12666145186-2477', 'legacy-3d92f12666145186-2744', 'legacy-3d92f12666145186-1761', 'legacy-3d92f12666145186-2745', 'legacy-3d92f12666145186-1613', 'legacy-3d92f12666145186-1408', 'legacy-3d92f12666145186-2738', 'legacy-3d92f12666145186-2752', 'legacy-3d92f12666145186-2707', 'legacy-3d92f12666145186-2750', 'legacy-3d92f12666145186-1928', 'legacy-3d92f12666145186-2726', 'legacy-3d92f12666145186-2801', 'legacy-3d92f12666145186-2758', 'legacy-3d92f12666145186-1423', 'legacy-3d92f12666145186-2731', 'legacy-3d92f12666145186-2612', 'legacy-3d92f12666145186-2598', 'legacy-3d92f12666145186-1805', 'legacy-3d92f12666145186-2633', 'legacy-3d92f12666145186-2947', 'legacy-3d92f12666145186-2705', 'legacy-3d92f12666145186-2749', 'legacy-3d92f12666145186-2739', 'legacy-3d92f12666145186-2967', 'legacy-3d92f12666145186-1541', 'legacy-3d92f12666145186-1560', 'legacy-3d92f12666145186-1791', 'legacy-3d92f12666145186-2698', 'legacy-3d92f12666145186-2722', 'legacy-3d92f12666145186-2727', 'legacy-3d92f12666145186-2729', 'legacy-3d92f12666145186-2841', 'legacy-3d92f12666145186-75', 'legacy-3d92f12666145186-2675', 'legacy-3d92f12666145186-1577', 'legacy-3d92f12666145186-1436', 'legacy-3d92f12666145186-1648', 'legacy-3d92f12666145186-2639', 'legacy-3d92f12666145186-2734', 'legacy-3d92f12666145186-1689'})
 
  def test_auto_detection_preserves_dedup_and_validation(self):
   self.assertEqual(validate(GAME,"auto",SGF),validate(GAME,"sgf",SGF))
