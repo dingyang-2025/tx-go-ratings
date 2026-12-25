@@ -5,3 +5,10 @@ a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}butto
 .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:16px 0}.metric-grid>div,.stat-event{background:#fff;border:1px solid var(--line);padding:10px 12px;border-radius:8px}.metric-grid b{display:block;font-size:21px}.stat-event{margin:8px 0}.rank .tag{font-size:11px;margin-left:4px}.rank td a{display:inline-block}.copy-feedback{margin-left:8px;color:var(--teal)}
 
 .intake{margin:14px 0;padding:16px;background:#fff;border:1px solid var(--line);border-radius:10px;max-width:650px}.intake label{display:grid;gap:5px;margin:12px 0;font-size:14px;color:var(--sub)}.intake label[hidden]{display:none}.intake textarea{width:100%;font:15px/1.5 inherit;border:1px solid #bfcfc4;border-radius:8px;padding:10px;resize:vertical;color:var(--ink)}.intake select,.intake input{width:100%}.intake button:disabled{opacity:.63;cursor:default}.intake [role=status]{overflow-wrap:anywhere}
+
+/* Honor badges follow the player name and wrap naturally on narrow screens. */
+.tag.honor{display:inline-block;font-weight:600;line-height:1.35;margin-left:4px;vertical-align:baseline}
+.tag.honor.champion{background:#f4e8c9;color:#755317}
+.tag.honor.hundred{background:#e1ede8;color:#285e51}
+.tagline .tag.honor{margin:0 5px 0 0}
+.rank .tag.honor{padding:2px 4px}

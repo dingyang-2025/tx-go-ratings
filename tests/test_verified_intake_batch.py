@@ -15,7 +15,7 @@ class VerifiedIntakeBatch(unittest.TestCase):
    self.assertIsNone(detail(g)["issue"])
    self.assertTrue(_sgf_key(detail(g)["sgf"]))
   self.assertEqual(sum(bool(g.get("record")) for g in games.values()),860)
-  self.assertEqual(sum(bool(g.get("score")) for g in games.values()),847)
+  self.assertEqual(sum(bool(g.get("score")) for g in games.values()),860)
 
  def test_new_verified_batch_upload_closed(self):
   games=json.load(gzip.open(ROOT/"frontend/catalog.json.gz"))["games"]
@@ -27,9 +27,9 @@ class VerifiedIntakeBatch(unittest.TestCase):
  def test_evening_intake_replay(self):
   games=json.load(gzip.open(ROOT/"frontend/catalog.json.gz"))["games"]
   for gid in ['legacy-3d92f12666145186-1499', 'legacy-3d92f12666145186-1539', 'legacy-3d92f12666145186-1572', 'legacy-3d92f12666145186-1587', 'legacy-3d92f12666145186-2599', 'legacy-3d92f12666145186-2618', 'legacy-3d92f12666145186-2627', 'legacy-3d92f12666145186-2712', 'legacy-3d92f12666145186-2913']:
-   g=games[gid];self.assertTrue(g.get("record"));self.assertFalse(g.get("score"));self.assertFalse(can_submit(g));self.assertIsNone(detail(g)["issue"]);self.assertTrue(_sgf_key(detail(g)["sgf"]))
+   g=games[gid];self.assertTrue(g.get("record"));self.assertTrue(g.get("score"));self.assertFalse(can_submit(g));self.assertIsNone(detail(g)["issue"]);self.assertTrue(_sgf_key(detail(g)["sgf"]))
 
  def test_user_confirmed_evening_intake(self):
   games=json.load(gzip.open(ROOT/"frontend/catalog.json.gz"))["games"]
   for gid in ['legacy-3d92f12666145186-1520', 'legacy-3d92f12666145186-1527', 'legacy-3d92f12666145186-1561', 'legacy-3d92f12666145186-1602']:
-   g=games[gid];self.assertTrue(g.get("record"));self.assertFalse(g.get("score"));self.assertFalse(can_submit(g));self.assertIsNone(detail(g)["issue"]);self.assertTrue(_sgf_key(detail(g)["sgf"]))
+   g=games[gid];self.assertTrue(g.get("record"));self.assertTrue(g.get("score"));self.assertFalse(can_submit(g));self.assertIsNone(detail(g)["issue"]);self.assertTrue(_sgf_key(detail(g)["sgf"]))

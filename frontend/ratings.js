@@ -18,6 +18,11 @@ function cutoff(months){
  const last=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
  now.setDate(Math.min(day,last));return now.toLocaleDateString("sv-SE");
 }
+function honorTags(name,person,wins=null){
+ const count=wins??person.games.reduce((total,id)=>total+(games[id]?.win===name?1:0),0);
+ return [person.champion?["腾冠","champion"]:"",count>=100?["百胜","hundred"]:""].filter(Boolean)
+ .map(([label,kind])=>'<span class="tag honor '+kind+'">'+label+'</span>').join("");
+}
 function rankPage(){
  const kind=route.changeKind||"year", activity=route.activity||"active", months=Number(route.period||24);
  const latest=recent(allGames.filter(g=>g.eligible&&g.source&&g.order))[0];
@@ -44,7 +49,7 @@ function rankPage(){
  selectField("排序","sort",[["rating","按等级分"],["change","按涨分"]],route.sort||"rating")+'</div></details>'+
  '<p class="sub">'+list.length+' 人 · 生涯至少 5 局计分对局才进入排行榜。榜位按当前活跃范围。活跃度只筛人；涨跌为所选计分局变化之和，未参赛显示 —。轮次有冲突的计分局仅计入整项赛事变化。</p>'+
  ((route.search||"").trim()&&listedNames.has(route.search.trim())?'<p>棋手档案　'+personLink(route.search.trim())+'</p>':"")+
- (list.length?visiblePage(list,part=>'<table class="rank"><thead><tr><th>名次</th><th>棋手</th><th class="num">等级分</th><th class="num">涨跌</th><th class="num">选中局数</th></tr></thead><tbody>'+part.map(x=>'<tr><td>'+x.rank+'</td><td>'+personLink(x.n)+(x.p.status!=="稳定"?'<span class="tag">'+e(x.p.status)+'</span>':"")+'</td><td class="num">'+num(x.p.rating)+'</td><td class="num '+(x.diff<0?"negative":"positive")+'">'+delta(x.diff)+'</td><td class="num">'+x.count+'</td></tr>').join("")+'</tbody></table>',40):empty("没有符合条件的上榜棋手。"))+
+ (list.length?visiblePage(list,part=>'<table class="rank"><thead><tr><th>名次</th><th>棋手</th><th class="num">等级分</th><th class="num">涨跌</th><th class="num">选中局数</th></tr></thead><tbody>'+part.map(x=>'<tr><td>'+x.rank+'</td><td>'+personLink(x.n)+honorTags(x.n,x.p)+(x.p.status!=="稳定"?'<span class="tag">'+e(x.p.status)+'</span>':"")+'</td><td class="num">'+num(x.p.rating)+'</td><td class="num '+(x.diff<0?"negative":"positive")+'">'+delta(x.diff)+'</td><td class="num">'+x.count+'</td></tr>').join("")+'</tbody></table>',40):empty("没有符合条件的上榜棋手。"))+
  link("评分排行 ›",{page:"scores"},"action");
 }
 function trend(name,start){
@@ -59,7 +64,7 @@ function playerPage(){
  const allPerson=recent(allGames.filter(g=>hasPlayer(g,n))),opp=route.op||"";
  const matches=opp?allPerson.filter(g=>opponents(g,n).includes(opp)):allPerson;
  const head='<div class="profile"><h1>'+e(n)+'</h1><b>'+num(p.rating)+'</b><span>全榜 '+(rank?"第 "+rank+" 名":"未达门槛")+'</span></div>'+
- '<p class="tagline">'+[p.champion?"腾冠":"",wins>=100?"百胜":""].filter(Boolean).map(t=>'<span class="tag">'+t+'</span> ').join("")+'</p>'+
+ '<p class="tagline">'+honorTags(n,p,wins)+'</p>'+
  '<p>'+wins+' 胜 '+(history.length-wins)+' 负 · 胜率 '+pct(wins/history.length,1)+' · '+history.length+' 局计分 · 有效局数 '+num(p.effective)+' · '+e(p.status)+' · 下一局 K '+p.nextK+'</p>';
  const cmp=route.compare||"", period=route.trendPeriod||"0", start=period==="0"?"":cutoff(Number(period));
  const rel=new Map();
