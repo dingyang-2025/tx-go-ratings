@@ -27,18 +27,18 @@ function statsSample(n,items){
  const weighted=key=>{let sum=0,count=0;for(const side of sides){const v=side[key];if(v&&v[1]>0){sum+=v[0];count+=v[1];}}return count?sum/count:null;};
  return {finished,scored,wins:finished.filter(g=>won(g,n)).length,score:mean(sides.map(v=>v.score)),
   first:weighted("first"),good:weighted("good"),loss:weighted("loss"),difficulty:mean(sides.map(v=>v.difficulty)),
-  bad:sides.length&&sides.every(v=>Number.isInteger(v.largeLoss))?sides.reduce((sum,v)=>sum+v.largeLoss,0):null};
+  bad:mean(sides.filter(v=>Number.isInteger(v.largeLoss)&&v.loss?.[1]>0).map(v=>v.largeLoss))};
 }
 function statsPage(){
  const n=route.person;
  if(!listedNames.has(n))return empty("未找到棋手。");
  const items=allGames.filter(g=>hasPlayer(g,n)),s=statsSample(n,items);
- const labels=["实战","胜率","评分覆盖","平均发挥分","一选率","好手率","平均目损","平均难度 B","大失误"];
- function metrics(t){return [t.finished.length,pct(t.finished.length?t.wins/t.finished.length:null,1),t.scored.length+" / "+t.finished.length,num(t.score),pct(t.first,1),pct(t.good,1),num(t.loss,2),num(t.difficulty,2),t.bad??"—"];}
+ const labels=["实战","胜率","评分覆盖","平均发挥分","一选率","好手率","平均目损","平均难度 B","局均大失误"];
+ function metrics(t){return [t.finished.length,pct(t.finished.length?t.wins/t.finished.length:null,1),t.scored.length+" / "+t.finished.length,num(t.score),pct(t.first,1),pct(t.good,1),num(t.loss,2),num(t.difficulty,2),num(t.bad,2)];}
  const sorted=[...s.scored].sort((a,b)=>b.score.players[n].score-a.score.players[n].score||nat(a.id,b.id));
  let html=link("‹ "+n+"的棋手档案",{page:"player",person:n},"crumb")+"<h1>"+e(n)+"的发挥统计</h1>"+
  '<div class="metric-grid">'+metrics(s).map((value,i)=>'<div><small>'+labels[i]+'</small><b>'+e(value)+'</b></div>').join("")+'</div>'+
- '<p class="sub">实战胜率含有明确胜负的已完成对局。发挥分、难度按盘等权，一选率、好手率、目损按本人有效手数汇总。大失误为原始目损超过 5 目的手数。</p>';
+ '<p class="sub">实战胜率含有明确胜负的已完成对局。发挥分、难度按盘等权，一选率、好手率、目损按本人有效手数汇总。局均大失误＝原始目损超过5目的手数 ÷ 有有效目损数据的已评分局数。</p>';
  const stages=[0,1,2].map(i=>s.scored.map(g=>g.score.players[n].stage?.[i]).filter(Number.isFinite));
  html+='<h2>阶段平均发挥分</h2><p>'+["开局","中盘","末段"].map((label,i)=>label+' '+num(stages[i].length?stages[i].reduce((a,b)=>a+b,0)/stages[i].length:null)+'（'+stages[i].length+' / '+s.scored.length+' 局有数据）').join(' · ')+'</p>';
  if(sorted.length)html+='<h2>单局发挥</h2>'+[["最高",sorted[0]],["最低",sorted.at(-1)]].map(([label,g])=>'<p>'+gameLink(g,label+" "+num(g.score.players[n].score)+" · 对 "+opponents(g,n).join(" / ")+" · "+(won(g,n)?"胜":"负")+" · "+eventLabel(g.event)+" "+g.round+" ›")+'</p>').join("");
@@ -47,7 +47,7 @@ function statsPage(){
  html+='<h2>逐年赛事</h2><small>按赛事所属年度归档；跨年赛季保留实际对局日期。赛事另记的弃权与轮空不进入实战胜率。</small>';
  for(const [i,[year,events]] of [...years].sort((a,b)=>(Number(b[0])||0)-(Number(a[0])||0)).entries()){
   const annual=statsSample(n,[...events.values()].flat());
-  html+='<details '+(i===0?'open':'')+'><summary>'+e(year)+' · '+annual.finished.length+' 局 · 胜率 '+pct(annual.finished.length?annual.wins/annual.finished.length:null,1)+' · 已评分 '+annual.scored.length+' 局 · 发挥分 '+num(annual.score)+' · 一选 '+pct(annual.first,1)+' · 好手 '+pct(annual.good,1)+' · 均损 '+num(annual.loss,2)+'</summary>';
+  html+='<details '+(i===0?'open':'')+'><summary>'+e(year)+' · '+annual.finished.length+' 局 · 胜率 '+pct(annual.finished.length?annual.wins/annual.finished.length:null,1)+' · 已评分 '+annual.scored.length+' 局 · 发挥分 '+num(annual.score)+' · 一选 '+pct(annual.first,1)+' · 好手 '+pct(annual.good,1)+' · 均损 '+num(annual.loss,2)+' · 局均大失误 '+num(annual.bad,2)+'</summary>';
   for(const [id,list] of events){
    const t=statsSample(n,list);
    html+='<section class="stat-event"><h3>'+link(eventLabel(id),{page:"events",event:id})+'</h3><p>'+t.finished.length+' 局实战 · '+t.wins+' 胜 · 胜率 '+metrics(t)[1]+' · 已评分 '+t.scored.length+' 局</p><p class="sub">'+labels.slice(3).map((k,j)=>k+' '+metrics(t)[j+3]).join('　')+'</p>'+

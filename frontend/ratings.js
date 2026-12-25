@@ -89,6 +89,6 @@ function scoreStats(n,history){
 function scoreRankPage(){
  const sort=route.metric||"score";
  const list=[...listedNames].map(name=>({name,stat:statsSample(name,allGames.filter(g=>hasPlayer(g,name)))})).filter(x=>x.stat.scored.length);
- list.sort((a,b)=>{const x=a.stat[sort],y=b.stat[sort];return x==null?1:y==null?-1:(sort==="loss"?x-y:y-x)||nat(a.name,b.name)});
- return '<h1>评分排行</h1>'+link("‹ 等级分排行",{page:"rank"},"crumb")+'<div class="controls">'+selectField("排序指标","metric",[["score","平均发挥分"],["first","一选率"],["good","好手率"],["loss","原始均损"]],sort)+'</div><p class="sub">按已评分样本统计，样本数量不同，比较时请留意。发挥分每局等权，其他指标按有效手数汇总。</p>'+visiblePage(list,part=>rankTable(["名次","棋手","已评分","发挥分","一选率","好手率","原始均损"],part.map((x,i)=>[e(list.indexOf(x)+1),personLink(x.name),e(x.stat.scored.length),num(x.stat.score),pct(x.stat.first,1),pct(x.stat.good,1),num(x.stat.loss,2)])),30);
+ list.sort((a,b)=>{const x=a.stat[sort],y=b.stat[sort];return x==null?(y==null?nat(a.name,b.name):1):y==null?-1:((sort==="loss"||sort==="bad")?x-y:y-x)||nat(a.name,b.name)});
+ return '<h1>评分排行</h1>'+link("‹ 等级分排行",{page:"rank"},"crumb")+'<div class="controls">'+selectField("排序指标","metric",[["score","平均发挥分"],["first","一选率"],["good","好手率"],["loss","原始均损"],["bad","局均大失误"]],sort)+'</div><p class="sub">按已评分样本统计，样本数量不同，比较时请留意。发挥分每局等权，一选率、好手率和原始均损按有效手数汇总。局均大失误为原始目损超过5目的手数除以有有效目损数据的已评分局数。</p>'+visiblePage(list,part=>rankTable(["名次","棋手","已评分","发挥分","一选率","好手率","原始均损","局均大失误"],part.map((x,i)=>[e(list.indexOf(x)+1),personLink(x.name),e(x.stat.scored.length),num(x.stat.score),pct(x.stat.first,1),pct(x.stat.good,1),num(x.stat.loss,2),num(x.stat.bad,2)])),30);
 }
