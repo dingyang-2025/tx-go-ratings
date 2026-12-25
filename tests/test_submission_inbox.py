@@ -68,14 +68,14 @@ class IntakeTests(unittest.TestCase):
   from pathlib import Path
   cat=json.load(gzip.open(Path(__file__).resolve().parents[1]/"frontend/catalog.json.gz"))
   self.assertEqual(sum(can_submit(g) for g in cat["games"].values()),2192)
-  # Six verified, unscored submissions are replayable and no longer accept duplicate submissions.
+  # Six verified, scored submissions are replayable and no longer accept duplicate submissions.
   for line in (1660,1668,1678,1686,1699,1707):
    g=cat["games"][f"legacy-3d92f12666145186-{line}"]
    self.assertTrue(g.get("record"))
    self.assertEqual(g["win"],"黄博阳")
    self.assertTrue(g["eligible"])
    self.assertFalse(can_submit(g))
-   self.assertEqual(bool(g.get("score")),g["id"] in {'legacy-3d92f12666145186-1588', 'legacy-3d92f12666145186-1821', 'legacy-3d92f12666145186-2654', 'legacy-3d92f12666145186-2717', 'legacy-3d92f12666145186-2756', 'legacy-3d92f12666145186-1504', 'legacy-3d92f12666145186-2677', 'legacy-3d92f12666145186-1514', 'legacy-3d92f12666145186-1397', 'legacy-3d92f12666145186-1598', 'legacy-3d92f12666145186-1730', 'legacy-3d92f12666145186-1848', 'legacy-3d92f12666145186-2724', 'legacy-3d92f12666145186-1834', 'legacy-3d92f12666145186-1773', 'legacy-3d92f12666145186-2761', 'legacy-3d92f12666145186-2662', 'legacy-3d92f12666145186-1744', 'legacy-3d92f12666145186-2165', 'legacy-3d92f12666145186-2711', 'legacy-3d92f12666145186-2650', 'legacy-3d92f12666145186-2477', 'legacy-3d92f12666145186-2744', 'legacy-3d92f12666145186-1761', 'legacy-3d92f12666145186-2745', 'legacy-3d92f12666145186-1613', 'legacy-3d92f12666145186-1408', 'legacy-3d92f12666145186-2738', 'legacy-3d92f12666145186-2752', 'legacy-3d92f12666145186-2707', 'legacy-3d92f12666145186-2750', 'legacy-3d92f12666145186-1928', 'legacy-3d92f12666145186-2726', 'legacy-3d92f12666145186-2801', 'legacy-3d92f12666145186-2758', 'legacy-3d92f12666145186-1423', 'legacy-3d92f12666145186-2731', 'legacy-3d92f12666145186-2612', 'legacy-3d92f12666145186-2598', 'legacy-3d92f12666145186-1805', 'legacy-3d92f12666145186-2633', 'legacy-3d92f12666145186-2947', 'legacy-3d92f12666145186-2705', 'legacy-3d92f12666145186-2749', 'legacy-3d92f12666145186-2739', 'legacy-3d92f12666145186-2967', 'legacy-3d92f12666145186-1541', 'legacy-3d92f12666145186-1560', 'legacy-3d92f12666145186-1791', 'legacy-3d92f12666145186-2698', 'legacy-3d92f12666145186-2722', 'legacy-3d92f12666145186-2727', 'legacy-3d92f12666145186-2729', 'legacy-3d92f12666145186-2841', 'legacy-3d92f12666145186-75', 'legacy-3d92f12666145186-2675', 'legacy-3d92f12666145186-1577', 'legacy-3d92f12666145186-1436', 'legacy-3d92f12666145186-1648', 'legacy-3d92f12666145186-2639', 'legacy-3d92f12666145186-2734', 'legacy-3d92f12666145186-1689'})
+   self.assertTrue(g.get("score"))
 
  def test_auto_detection_preserves_dedup_and_validation(self):
   self.assertEqual(validate(GAME,"auto",SGF),validate(GAME,"sgf",SGF))
@@ -91,7 +91,7 @@ class IntakeTests(unittest.TestCase):
    g=cat["games"][gid]
    self.assertTrue(g.get("record"))
    self.assertFalse(can_submit(g))
-   self.assertEqual(bool(g.get("score")),g["id"] in {'legacy-3d92f12666145186-2676', 'legacy-3d92f12666145186-2389', 'legacy-3d92f12666145186-2696', 'legacy-3d92f12666145186-2190', 'legacy-3d92f12666145186-2610', 'legacy-3d92f12666145186-2202', 'legacy-3d92f12666145186-2621', 'legacy-3d92f12666145186-2434', 'legacy-3d92f12666145186-2415', 'legacy-3d92f12666145186-2665', 'legacy-3d92f12666145186-2725', 'legacy-3d92f12666145186-2146', 'legacy-3d92f12666145186-2178', 'legacy-3d92f12666145186-2442', 'legacy-3d92f12666145186-2419', 'legacy-3d92f12666145186-2636', 'legacy-3d92f12666145186-2398', 'legacy-3d92f12666145186-2159', 'legacy-3d92f12666145186-2847', 'legacy-3d92f12666145186-2948', 'legacy-3d92f12666145186-2436', 'legacy-3d92f12666145186-1670', 'legacy-3d92f12666145186-2048', 'legacy-3d92f12666145186-2386', 'legacy-3d92f12666145186-2958', 'legacy-3d92f12666145186-2156', 'legacy-3d92f12666145186-2184', 'legacy-3d92f12666145186-1694', 'legacy-3d92f12666145186-2176', 'legacy-3d92f12666145186-2628', 'legacy-3d92f12666145186-2396', 'legacy-3d92f12666145186-2601', 'legacy-3d92f12666145186-2669', 'legacy-3d92f12666145186-2645', 'legacy-3d92f12666145186-2152'})
+   self.assertTrue(g.get("score"))
 
  def test_pending_only_valid_unlinked_game_ids(self):
   payload=validate(GAME,"sgf",SGF)

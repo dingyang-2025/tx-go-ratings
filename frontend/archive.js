@@ -128,6 +128,7 @@ function gamePage(inList=false){
  out+='<p>'+e(g.result||(g.win?g.win+"胜":g.state))+'　<span class="tag">'+e(gameStatus(g))+'</span></p>';
  if(g.recordResultConflict)out+='<p class="sub">棋谱原始结果与正式赛果存在差异，赛事结果以管理员核验的记录为准。</p>';
  if(g.recordColorInferred)out+='<p class="sub">历史棋谱未注明执色，结合正式赛果与AI末端局面推定黑白。</p>';
+ if(g.recordTailCorrected)out+='<p class="sub">原始棋谱尾段第282、284手同色连续落子，已剔除这两手后评分，正式赛果不变。</p>';
  if(g.recordIncomplete)out+='<p class="sub">历史原谱未记录结束，胜负以正式赛果为准，评分仅针对已记录的着法。</p>';
  if(!g.eligible)out+='<p class="sub">'+e(g.state)+' · 不计入个人等级分'+(g.forfeit?" · 原表弃权方 "+e(g.forfeit):"")+'</p>';
  if(g.leftTeam||g.rightTeam)out+='<p>'+e(g.leftTeam||"队伍未收录")+" 对 "+e(g.rightTeam||"队伍未收录")+'</p>';
