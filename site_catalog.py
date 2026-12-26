@@ -236,3 +236,5 @@ if __name__=="__main__":
     raw=json.dumps(catalog,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()
     (ROOT/"frontend/catalog.json.gz").write_bytes(gzip.compress(raw,mtime=0))
     print(len(catalog["games"]),"archive entries,",len(raw),"uncompressed bytes")
+    from drill_builder import ensure
+    ensure(catalog)

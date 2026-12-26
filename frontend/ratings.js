@@ -90,7 +90,12 @@ function scoreStats(n,history){
  const sample=statsSample(n,history),sides=sample.scored.map(g=>g.score.players[n]);
  const moves=sides.reduce((sum,p)=>sum+(p.loss?.[1]||0),0);
  return '<h2>发挥分</h2><p>'+sample.scored.length+' / '+sample.finished.length+' 局已评分 · '+moves+' 手可计算原始目损</p><p>逐局平均发挥分 '+num(sample.score)+' · 一选率 '+pct(sample.first,1)+' · 好手率 '+pct(sample.good,1)+' · 原始均损 '+num(sample.loss,2)+' 目</p>'+link("Check My Stats · 查看详细统计",{page:"stats",person:n,back:originRoute()},"action")+
- (n==="丁阳"?'<div class="drill-entry"><a class="action" href="'+e(new URL("ding-drills.html",location.href).href)+'" target="_blank" rel="noopener">我的错题集 · 524 道 ›</a><small>随机训练 10 题、顺序练习与 AI 正解变化</small></div>':"");
+ drillEntry(n);
+}
+function drillEntry(n){
+ const bank=drillBanks[n];if(!bank||!bank.count)return "";
+ const count=bank.count;const url=new URL(bank.file,location.href);url.searchParams.set("v",bank.version);
+ return '<div class="drill-entry"><a class="action" href="'+e(url.href)+'" target="_blank" rel="noopener">我的错题集 · '+count+' 道 ›</a><small>随机训练 10 题、顺序练习与 AI 正解变化</small></div>';
 }
 function scoreRankPage(){
  const sort=route.metric||"score";

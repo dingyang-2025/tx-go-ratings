@@ -79,6 +79,7 @@ window.addEventListener("message",async ev=>{
   }
   await boot;
   const intakeChanged=intakeEnabled!==Boolean(a.intake);intakeEnabled=Boolean(a.intake);
+  const nextDrills=a.drills||{};const drillChanged=JSON.stringify(drillBanks)!==JSON.stringify(nextDrills);drillBanks=nextDrills;
   if(awaiting && a.ack!==awaiting)return;
   const updatedPending=new Set(Array.isArray(a.pending_games)?a.pending_games:[]);
   const pendingChanged=updatedPending.size!==pendingGames.size||[...updatedPending].some(id=>!pendingGames.has(id));
@@ -94,7 +95,7 @@ window.addEventListener("message",async ev=>{
    if(encoded(address)!==encoded(next)){go(address,true,false);return;}
   }
   applyIntakeReceipt(a.intake_receipt);
-  if(pendingChanged||intakeChanged||!$("#nav").children.length||encoded(next)!==encoded(route)){
+  if(pendingChanged||intakeChanged||drillChanged||!$("#nav").children.length||encoded(next)!==encoded(route)){
    route=next;pendingScroll=pendingChanged&&!intakeChanged?scroller()?.scrollTop||0:0;render();
   }else mountBoard();
   if(a.intake_receipt?.ok&&a.intake_receipt.game_id===route.id&&pendingGames.has(route.id)){

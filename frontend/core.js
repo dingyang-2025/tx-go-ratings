@@ -1,7 +1,7 @@
 "use strict";
 const $ = sel => document.querySelector(sel);
 let catalog, games, people, events, allGames, allNames, stageKeys, listedNames;
-let route = {}, selectedDetail = null, intakeEnabled = false, pendingGames = new Set();
+let route = {}, selectedDetail = null, intakeEnabled = false, pendingGames = new Set(), drillBanks = {};
 const all = "全部";
 const e = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):"—";

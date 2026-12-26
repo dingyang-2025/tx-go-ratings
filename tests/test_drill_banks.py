@@ -1,0 +1,50 @@
+"""Published drill banks follow scored solo moves and stable browser identity."""
+import gzip
+import json
+import re
+import unittest
+from pathlib import Path
+from drill_builder import PLAYERS, build
+
+ROOT = Path(__file__).resolve().parents[1]
+FRONTEND = ROOT / "frontend"
+
+class DrillBankTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = json.load(gzip.open(FRONTEND / "catalog.json.gz"))
+        cls.index = json.loads((ROOT / "public_data/review/index.json").read_text())["games"]
+        cls.manifest = json.loads((FRONTEND / "drill-manifest.json").read_text())
+
+    def load_bank(self, player):
+        filename, key = PLAYERS[player]
+        page = (FRONTEND / filename).read_text()
+        data = json.loads(re.search(r'<script id="dataset" type="application/json">(.*?)</script>',page,re.S)[1])
+        return data, key
+
+    def test_published_banks_follow_current_scores(self):
+        for who in PLAYERS:
+            data,key=self.load_bank(who)
+            games=[g for g in self.catalog["games"].values() if g.get("score") and len(g.get("members",[]))!=4 and who in (g.get("p"),g.get("q")) and who in g["score"]["players"]]
+            self.assertEqual(data["count"],sum(g["score"]["players"][who]["largeLoss"] for g in games))
+            self.assertEqual(data["games"],len(games))
+            self.assertEqual(data["count"],self.manifest[who]["count"])
+            self.assertEqual(data["storageKey"],key+"-go-drill-v1")
+            self.assertEqual(data["sessionKey"],key+"-go-drill-session-v1")
+            self.assertEqual(len({q["id"] for q in data["questions"]}),data["count"])
+            self.assertTrue(all(q["loss"]>5 and q["pv"] and q["pv"][0]==q["best"] and q["opp"]!=who for q in data["questions"]))
+
+    def test_adding_a_scored_game_preserves_prior_questions(self):
+        who="刘博东"
+        full,key=self.load_bank(who)
+        gid=full["questions"][-1]["game"]
+        subset={**self.catalog,"games":{k:v for k,v in self.catalog["games"].items() if k!=gid}}
+        old=build(subset,self.index,who,key,"old-version")
+        # The fully regenerated bank keeps exactly the same IDs and board objects for all older games.
+        expected={q["id"]:q for q in full["questions"] if q["game"]!=gid}
+        self.assertEqual({q["id"]:q for q in old["questions"]},expected)
+        self.assertEqual(old["storageKey"],full["storageKey"])
+        self.assertGreater(full["count"],old["count"])
+
+if __name__=="__main__":
+    unittest.main()

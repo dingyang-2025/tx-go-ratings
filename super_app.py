@@ -2,6 +2,7 @@
 import gzip
 import hashlib
 import json
+import logging
 import time
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from site_catalog import detail
+from drill_builder import ensure as update_drill_banks
 from submission_inbox import GitHubInbox, SubmissionError, validate
 
 ROOT = Path(__file__).resolve().parent
@@ -31,6 +33,18 @@ def catalog():
 def selected_game(gid, version, board_stamp):
     data, _ = catalog()
     return detail(data["games"].get(gid))
+
+
+@st.cache_resource(max_entries=2, show_spinner=False)
+def ensure_drills(version):
+    """Refresh on a data release even if an offline exporter omitted rebuilding drills."""
+    data, _ = catalog()
+    try:
+        return update_drill_banks(data)
+    except Exception:
+        logging.exception("Drill bank refresh failed; retaining previous published banks")
+        try: return json.loads((FRONTEND/"drill-manifest.json").read_text())
+        except (OSError,ValueError): return {}
 
 
 def intake_token():
@@ -79,6 +93,7 @@ def site():
     [data-testid="stCustomComponentV1"]{display:block;width:100%;border:none}
     </style>""")
     data, version = catalog()
+    drills = ensure_drills(version)
     token=intake_token()
     message = st.session_state.get("association_view")
     if (isinstance(message, dict) and isinstance(message.get("seq"),str)
@@ -107,7 +122,7 @@ def site():
         receipt = st.session_state.get("intake_receipt")
         if receipt and receipt.get("ok") and not data["games"].get(receipt["game_id"],{}).get("record"):
             pending=sorted(set(pending)|{receipt["game_id"]})
-    ui(version=version, route=route, ack=st.session_state.get("handled"), detail=payload,
+    ui(version=version, route=route, ack=st.session_state.get("handled"), detail=payload, drills=drills,
        intake=bool(token), pending_games=pending, intake_receipt=st.session_state.get("intake_receipt"),
        key="association_view", default=None)
 
