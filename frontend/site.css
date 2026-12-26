@@ -12,3 +12,5 @@ a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}butto
 .tag.honor.hundred{background:#e1ede8;color:#285e51}
 .tagline .tag.honor{margin:0 5px 0 0}
 .rank .tag.honor{padding:2px 4px}
+
+.drill-entry{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.drill-entry small{color:var(--sub)}
