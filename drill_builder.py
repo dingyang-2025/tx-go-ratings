@@ -3,7 +3,7 @@ from urllib.parse import quote
 from sgfmill import sgf, boards
 R=pathlib.Path(__file__).resolve().parent
 F=R/'frontend'
-PLAYERS={'丁阳':('ding-drills.html','ding-yang'),'刘博东':('liu-drills.html','liu-bodong')}
+PLAYERS={'丁阳':('ding-drills.html','ding-yang'),'刘博东':('liu-drills.html','liu-bodong'),'王早':('zao-drills.html','wang-zao')}
 LET='ABCDEFGHJKLMNOPQRST'
 def toidx(p):return None if p is None else (18-p[0])*19+p[1]
 def pt(m):
