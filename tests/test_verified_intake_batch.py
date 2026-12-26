@@ -14,8 +14,8 @@ class VerifiedIntakeBatch(unittest.TestCase):
    self.assertTrue(g.get("score"))
    self.assertIsNone(detail(g)["issue"])
    self.assertTrue(_sgf_key(detail(g)["sgf"]))
-  self.assertEqual(sum(bool(g.get("record")) for g in games.values()),915)
-  self.assertEqual(sum(bool(g.get("score")) for g in games.values()),915)
+  self.assertEqual(sum(bool(g.get("record")) for g in games.values()),946)
+  self.assertEqual(sum(bool(g.get("score")) for g in games.values()),946)
 
  def test_new_verified_batch_upload_closed(self):
   games=json.load(gzip.open(ROOT/"frontend/catalog.json.gz"))["games"]
@@ -40,3 +40,8 @@ class VerifiedIntakeBatch(unittest.TestCase):
    g=games[gid];self.assertTrue(g.get("record"));self.assertFalse(can_submit(g));self.assertIsNone(detail(g)["issue"]);self.assertTrue(_sgf_key(detail(g)["sgf"]))
   for gid in ("legacy-3d92f12666145186-1951","legacy-3d92f12666145186-1298"):
    self.assertTrue(games[gid]["recordIncomplete"]);self.assertEqual(games[gid]["win"],"丁阳")
+
+ def test_zao_1226_verified_batch_upload_closed(self):
+  games=json.load(gzip.open(ROOT/"frontend/catalog.json.gz"))["games"]
+  for gid in ['legacy-3d92f12666145186-1262', 'legacy-3d92f12666145186-1271', 'legacy-3d92f12666145186-1279', 'legacy-3d92f12666145186-1285', 'legacy-3d92f12666145186-1299', 'legacy-3d92f12666145186-1305', 'legacy-3d92f12666145186-1314', 'legacy-3d92f12666145186-1343', 'legacy-3d92f12666145186-1439', 'legacy-3d92f12666145186-1446', 'legacy-3d92f12666145186-1456', 'legacy-3d92f12666145186-1465', 'legacy-3d92f12666145186-1473', 'legacy-3d92f12666145186-1496', 'legacy-3d92f12666145186-1896', 'legacy-3d92f12666145186-1956', 'legacy-3d92f12666145186-383', 'legacy-3d92f12666145186-398', 'legacy-3d92f12666145186-625', 'legacy-3d92f12666145186-633', 'legacy-3d92f12666145186-641', 'legacy-3d92f12666145186-649', 'legacy-3d92f12666145186-657', 'legacy-3d92f12666145186-666', 'legacy-3d92f12666145186-861', 'legacy-3d92f12666145186-869', 'legacy-3d92f12666145186-876', 'legacy-3d92f12666145186-896', 'legacy-3d92f12666145186-904', 'legacy-3d92f12666145186-910', 'legacy-3d92f12666145186-913']:
+   g=games[gid];self.assertTrue(g.get("record"));self.assertFalse(can_submit(g));self.assertIsNone(detail(g)["issue"]);self.assertTrue(_sgf_key(detail(g)["sgf"]))
