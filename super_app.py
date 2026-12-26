@@ -36,7 +36,7 @@ def selected_game(gid, version, board_stamp):
 
 
 @st.cache_resource(max_entries=2, show_spinner=False)
-def ensure_drills(version):
+def ensure_drills(version, manifest_stamp):
     """Refresh on a data release even if an offline exporter omitted rebuilding drills."""
     data, _ = catalog()
     try:
@@ -93,7 +93,7 @@ def site():
     [data-testid="stCustomComponentV1"]{display:block;width:100%;border:none}
     </style>""")
     data, version = catalog()
-    drills = ensure_drills(version)
+    drills = ensure_drills(version, (FRONTEND/"drill-manifest.json").stat().st_mtime_ns)
     token=intake_token()
     message = st.session_state.get("association_view")
     if (isinstance(message, dict) and isinstance(message.get("seq"),str)
