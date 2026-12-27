@@ -11,6 +11,7 @@ import pandas as pd
 from sgfmill import sgf
 from rating_system import calculate_ratings, rating_status, k_factor_for
 from review_board import playback, review_html
+from performance_v33 import VERSION, upgrade_analysis, public_score
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / "public_data"
@@ -72,7 +73,7 @@ def score_index():
     with db() as conn:
         for ident, item in manifest.items():
             with gzip.open(REVIEW/item["file"], "rt") as stream:
-                data = json.load(stream)
+                data = upgrade_analysis(json.load(stream))
             for record in item["records"]:
                 row = conn.execute("""select game_id,player1,player2,sgf_text from game_record
                     join game using(game_id) where record_id=?""",(record,)).fetchone()
@@ -103,10 +104,10 @@ def score_index():
                     def totals(key):
                         valid=[a[key] for a in audit if a.get(key) is not None]
                         return [sum(valid),len(valid)]
-                    players[name]={"score":side.get("score"),"first":totals("first"),"good":totals("good"),
+                    players[name]={"score":public_score(side),"first":totals("first"),"good":totals("good"),
                                    "loss":totals("l"),"difficulty":side.get("B"),
                                    "largeLoss":sum(a["l"]>5 for a in audit if a.get("l") is not None),
-                                   "stage":[pair[i].get("score") if pair[i] else None for pair in data["stage"][1:]] if len(seats)==2 else [None]*3}
+                                   "stage":[public_score(pair[i]) for pair in data["stage"][1:]] if len(seats)==2 else [None]*3}
                 summary[row["game_id"]]={"record":record,"analysis":ident,"moves":item["moves"],
                                           "black":sides[0],"white":sides[1],"players":players}
     return summary
@@ -211,7 +212,7 @@ def snapshot(scores=None):
     edition_year.update({"捉早杯":2025,"第二届捉早杯":2026})
     for g in games.values():
         g["competitionYear"]=edition_year.get(g["event"])
-    return dict(games=games,people=people,events=events,ranks=ranks,sources=sources)
+    return dict(games=games,people=people,events=events,ranks=ranks,sources=sources,scoreVersion=VERSION)
 
 
 def detail(g):
@@ -226,8 +227,8 @@ def detail(g):
     if g.get("score") and not issue:
         item=json.loads((REVIEW/"index.json").read_text())["games"][g["score"]["analysis"]]
         with gzip.open(REVIEW/item["file"],"rt") as stream:
-            analysis=json.load(stream)
-        params={"visits":item.get("visits"),"version":item.get("version"),"coverage":analysis.get("min_coverage")}
+            analysis=upgrade_analysis(json.load(stream))
+        params={"visits":item.get("visits"),"version":VERSION,"coverage":analysis.get("min_coverage")}
     return {"id":g["id"],"board":review_html(frames,analysis),"params":params,"sgf":record[0],"link":record[1],"issue":issue}
 
 

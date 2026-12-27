@@ -89,7 +89,7 @@ function playerPage(){
 function scoreStats(n,history){
  const sample=statsSample(n,history),sides=sample.scored.map(g=>g.score.players[n]);
  const moves=sides.reduce((sum,p)=>sum+(p.loss?.[1]||0),0);
- return '<h2>发挥分</h2><p>'+sample.scored.length+' / '+sample.finished.length+' 局已评分 · '+moves+' 手可计算原始目损</p><p>逐局平均发挥分 '+num(sample.score)+' · 一选率 '+pct(sample.first,1)+' · 好手率 '+pct(sample.good,1)+' · 原始均损 '+num(sample.loss,2)+' 目</p>'+link("Check My Stats · 查看详细统计",{page:"stats",person:n,back:originRoute()},"action")+
+ return '<h2>发挥分 · '+e(catalog.scoreVersion||"")+'</h2><p>'+sample.scored.length+' / '+sample.finished.length+' 局已评分 · '+moves+' 手可计算原始目损</p><p>逐局平均发挥分 '+num(sample.score)+' · 一选率 '+pct(sample.first,1)+' · 好手率 '+pct(sample.good,1)+' · 原始均损 '+num(sample.loss,2)+' 目</p>'+link("Check My Stats · 查看详细统计",{page:"stats",person:n,back:originRoute()},"action")+
  drillEntry(n);
 }
 function drillEntry(n){
@@ -101,5 +101,5 @@ function scoreRankPage(){
  const sort=route.metric||"score";
  const list=[...listedNames].map(name=>({name,stat:statsSample(name,allGames.filter(g=>hasPlayer(g,name)))})).filter(x=>x.stat.scored.length);
  list.sort((a,b)=>{const x=a.stat[sort],y=b.stat[sort];return x==null?(y==null?nat(a.name,b.name):1):y==null?-1:((sort==="loss"||sort==="bad")?x-y:y-x)||nat(a.name,b.name)});
- return '<h1>评分排行</h1>'+link("‹ 等级分排行",{page:"rank"},"crumb")+'<div class="controls">'+selectField("排序指标","metric",[["score","平均发挥分"],["first","一选率"],["good","好手率"],["loss","原始均损"],["bad","局均大失误"]],sort)+'</div><p class="sub">按已评分样本统计，样本数量不同，比较时请留意。发挥分每局等权，一选率、好手率和原始均损按有效手数汇总。局均大失误为原始目损超过5目的手数除以有有效目损数据的已评分局数。</p>'+visiblePage(list,part=>rankTable(["名次","棋手","已评分","发挥分","一选率","好手率","原始均损","局均大失误"],part.map((x,i)=>[e(list.indexOf(x)+1),personLink(x.name),e(x.stat.scored.length),num(x.stat.score),pct(x.stat.first,1),pct(x.stat.good,1),num(x.stat.loss,2),num(x.stat.bad,2)])),30);
+ return '<h1>评分排行</h1>'+link("‹ 等级分排行",{page:"rank"},"crumb")+'<div class="controls">'+selectField("排序指标","metric",[["score","平均发挥分"],["first","一选率"],["good","好手率"],["loss","原始均损"],["bad","局均大失误"]],sort)+'</div><p class="sub">发挥分版本 '+e(catalog.scoreVersion||"")+' · 按已评分样本统计，样本数量不同，比较时请留意。发挥分每局等权，一选率、好手率和原始均损按有效手数汇总。局均大失误为原始目损超过5目的手数除以有有效目损数据的已评分局数。</p>'+visiblePage(list,part=>rankTable(["名次","棋手","已评分","发挥分","一选率","好手率","原始均损","局均大失误"],part.map((x,i)=>[e(list.indexOf(x)+1),personLink(x.name),e(x.stat.scored.length),num(x.stat.score),pct(x.stat.first,1),pct(x.stat.good,1),num(x.stat.loss,2),num(x.stat.bad,2)])),30);
 }

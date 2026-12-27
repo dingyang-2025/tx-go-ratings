@@ -7,6 +7,7 @@ import sqlite3
 from pathlib import Path
 import pandas as pd
 import streamlit as st
+from performance_v33 import upgrade_analysis
 from review_board import playback, review_html
 from sgfmill import sgf
 from preview_ratings import history as rating_history
@@ -249,8 +250,8 @@ def replay():
                 item=matches[0] if len(matches)==1 else None
             analysis=None
             if confirmed and item and not issue and label in item["records"]:
-                with gzip.open(REVIEW/item["file"],"rt") as fp:analysis=json.load(fp)
-                st.caption("KataGo 1.18.2 · TF3 · 500 visits · HumanSL 九段候选覆盖 ≥95% · V3.2；本批未重算精彩时刻。")
+                with gzip.open(REVIEW/item["file"],"rt") as fp:analysis=upgrade_analysis(json.load(fp))
+                st.caption("KataGo 1.18.2 · TF3 · 500 visits · HumanSL 九段候选覆盖 ≥95% · V3.3；本批未重算精彩时刻。")
             st.iframe(review_html(frames,analysis),height="content",alt="互动棋盘与分析")
         raw=st.expander("棋谱文本与公开来源链接",key="sgf_source",on_change="rerun")
         if raw.open:
@@ -280,14 +281,14 @@ def players():
 if not DB.exists(): st.error("缺少赛事数据");st.stop()
 if "page" not in st.session_state and st.query_params.get("source"):
     go("对局与复盘",sid=st.query_params["source"])
-page=st.radio("浏览",["赛事档案","对局与复盘","棋手历史","V3.2 分析"],horizontal=True,key="page",label_visibility="collapsed")
+page=st.radio("浏览",["赛事档案","对局与复盘","棋手历史","V3.3 分析"],horizontal=True,key="page",label_visibility="collapsed")
 if page != "对局与复盘" and "source" in st.query_params:
     del st.query_params["source"]
 if page=="赛事档案":archive()
 elif page=="对局与复盘":replay()
 elif page=="棋手历史":players()
 else:
-    st.title("V3.2 分析")
+    st.title("V3.3 分析")
     items=index()
     st.write(f"已公开核验 {len(items)} 局，共 {sum(i['moves'] for i in items.values()):,} 手。")
     if len(rows("select name from sqlite_master where type='table' and name='game_analysis'")):
