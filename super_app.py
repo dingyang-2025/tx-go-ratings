@@ -9,7 +9,14 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-from site_catalog import detail
+# Streamlit can hot-reload the entry script while retaining imported modules.
+# Refuse stale V3.2 detail logic after the scoring catalog migration.
+import importlib
+import site_catalog
+from performance_v33 import VERSION as PERFORMANCE_VERSION
+if getattr(site_catalog, "VERSION", None) != PERFORMANCE_VERSION:
+    site_catalog = importlib.reload(site_catalog)
+
 from drill_builder import ensure as update_drill_banks
 from submission_inbox import GitHubInbox, SubmissionError, validate
 
@@ -30,9 +37,13 @@ def catalog():
 
 
 @st.cache_data(max_entries=6, show_spinner=False)
-def selected_game(gid, version, board_stamp):
+def selected_game(gid, version, board_stamp, scoring_version):
     data, _ = catalog()
-    return detail(data["games"].get(gid))
+    game = data["games"].get(gid)
+    result = site_catalog.detail(game)
+    if game and game.get("score") and result and result.get("params", {}).get("version") != scoring_version:
+        raise RuntimeError("Scoring detail and catalog versions disagree")
+    return result
 
 
 @st.cache_resource(max_entries=2, show_spinner=False)
@@ -113,7 +124,7 @@ def site():
         route = {"page":"game","id":data["sources"][route["source"]]}
     payload = None
     if route.get("page") in ("game","games") and route.get("id") in data["games"]:
-        payload = selected_game(route["id"],version,(ROOT/"review_board.html").stat().st_mtime_ns)
+        payload = selected_game(route["id"],version,(ROOT/"review_board.html").stat().st_mtime_ns,PERFORMANCE_VERSION)
     try:
         pending = pending_games(version, token)
         st.session_state["pending_games"] = pending
