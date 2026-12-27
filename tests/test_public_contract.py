@@ -31,7 +31,7 @@ class ReleaseContract(unittest.TestCase):
     def test_all_entities_and_status(self):
         with db() as conn:
             ids={r[0] for r in conn.execute("select game_id from game")}
-        self.assertEqual(len(ids),2995)
+        self.assertEqual(len(ids),2996)
         self.assertTrue(ids<=self.games.keys())
         self.assertEqual(sum(g["eligible"] for g in self.games.values()),2990)
         for state,count in [("确认弃权",89),("轮空",35)]:
@@ -54,8 +54,8 @@ class ReleaseContract(unittest.TestCase):
 
     def test_analysis_reference_and_slim_payload(self):
         scored=[g for g in self.games.values() if g.get("score")]
-        self.assertEqual(len(scored),946)
-        self.assertEqual(sum(g["score"]["moves"] for g in scored),184245)
+        self.assertEqual(len(scored),947)
+        self.assertEqual(sum(g["score"]["moves"] for g in scored),184442)
         for g in scored:
             s=g["score"]
             self.assertEqual({s["black"],s["white"]},{g["p"],g["q"]})
@@ -83,11 +83,11 @@ class ReleaseContract(unittest.TestCase):
 
     def test_current_tournament_and_retained_release(self):
         current=[g for g in self.games.values() if g["event"]=="第二届捉早杯"]
-        self.assertEqual(len(current),14)
+        self.assertEqual(len(current),15)
         self.assertEqual(sum(g["eligible"] for g in current),10)
-        self.assertEqual(sum(bool(g.get("score")) for g in current),14)
+        self.assertEqual(sum(bool(g.get("score")) for g in current),15)
         self.assertEqual({g["competitionYear"] for g in current},{2026})
-        self.assertEqual(len({(g["round"],g["board"],g["leftTeam"],g["rightTeam"]) for g in current}),14)
+        self.assertEqual(len({(g["round"],g["board"],g["leftTeam"],g["rightTeam"]) for g in current}),15)
         singles=[g for g in current if g["eligible"]]
         self.assertTrue(all(set(g["rating"])=={g["p"],g["q"]} and all(v[3]==.5 for v in g["rating"].values()) for g in singles))
         for g in current:
@@ -102,13 +102,13 @@ class ReleaseContract(unittest.TestCase):
     def test_confirmed_identity_merge(self):
         self.assertEqual(len(self.cat["people"]["苏洋"]["games"]),65)
         self.assertNotIn("youngysu",self.cat["people"])
-        self.assertEqual(sum(bool(g.get("score")) for g in self.games.values()),946)
+        self.assertEqual(sum(bool(g.get("score")) for g in self.games.values()),947)
         self.assertEqual(sum(g["eligible"] for g in self.games.values()),2990)
         self.assertTrue(any(row.get("姓名")=="陈远腾" and row.get("原始姓名")=="mzwchen" for rows in self.cat["ranks"].values() for table in rows.values() for row in table))
 
     def test_published_subset(self):
-        self.assertEqual(len(self.games),3118)
-        self.assertEqual(sum(g["score"]["moves"] for g in self.games.values() if g.get("score")),184245)
+        self.assertEqual(len(self.games),3119)
+        self.assertEqual(sum(g["score"]["moves"] for g in self.games.values() if g.get("score")),184442)
         self.assertEqual(len(self.cat["people"]["苏洋"]["games"]),65)
 
     def test_no_same_event_pair_double_scoring(self):

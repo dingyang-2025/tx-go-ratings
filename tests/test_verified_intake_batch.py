@@ -14,8 +14,8 @@ class VerifiedIntakeBatch(unittest.TestCase):
    self.assertTrue(g.get("score"))
    self.assertIsNone(detail(g)["issue"])
    self.assertTrue(_sgf_key(detail(g)["sgf"]))
-  self.assertEqual(sum(bool(g.get("record")) for g in games.values()),946)
-  self.assertEqual(sum(bool(g.get("score")) for g in games.values()),946)
+  self.assertEqual(sum(bool(g.get("record")) for g in games.values()),947)
+  self.assertEqual(sum(bool(g.get("score")) for g in games.values()),947)
 
  def test_new_verified_batch_upload_closed(self):
   games=json.load(gzip.open(ROOT/"frontend/catalog.json.gz"))["games"]

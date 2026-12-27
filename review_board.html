@@ -128,7 +128,7 @@ if(showK){
   metric(el('rootStats'),'当前黑目差',number(pos.lead));
   curve();
   const side=pos.color==='B'?'黑':'白';
-  el('candTitle').textContent=turn===last?'棋谱末手':('第 '+(turn+1)+' 手 · '+side+'方候选');
+  el('candTitle').textContent=turn===last?'棋谱末手':('第 '+(turn+1)+' 手 · '+side+'方候选'+(analysis.candidate_detail==='first_choice_only'?'（仅留存一选与部分变化）':''));
   el('cand').replaceChildren();
   candidates.forEach((v,i)=>{
     const best=candidates[0].scoreLead;
