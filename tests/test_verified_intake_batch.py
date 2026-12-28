@@ -14,8 +14,8 @@ class VerifiedIntakeBatch(unittest.TestCase):
    self.assertTrue(g.get("score"))
    self.assertIsNone(detail(g)["issue"])
    self.assertTrue(_sgf_key(detail(g)["sgf"]))
-  self.assertEqual(sum(bool(g.get("record")) for g in games.values()),947)
-  self.assertEqual(sum(bool(g.get("score")) for g in games.values()),947)
+  self.assertEqual(sum(bool(g.get("record")) for g in games.values()),969)
+  self.assertEqual(sum(bool(g.get("score")) for g in games.values()),969)
 
  def test_new_verified_batch_upload_closed(self):
   games=json.load(gzip.open(ROOT/"frontend/catalog.json.gz"))["games"]
@@ -44,4 +44,9 @@ class VerifiedIntakeBatch(unittest.TestCase):
  def test_zao_1226_verified_batch_upload_closed(self):
   games=json.load(gzip.open(ROOT/"frontend/catalog.json.gz"))["games"]
   for gid in ['legacy-3d92f12666145186-1262', 'legacy-3d92f12666145186-1271', 'legacy-3d92f12666145186-1279', 'legacy-3d92f12666145186-1285', 'legacy-3d92f12666145186-1299', 'legacy-3d92f12666145186-1305', 'legacy-3d92f12666145186-1314', 'legacy-3d92f12666145186-1343', 'legacy-3d92f12666145186-1439', 'legacy-3d92f12666145186-1446', 'legacy-3d92f12666145186-1456', 'legacy-3d92f12666145186-1465', 'legacy-3d92f12666145186-1473', 'legacy-3d92f12666145186-1496', 'legacy-3d92f12666145186-1896', 'legacy-3d92f12666145186-1956', 'legacy-3d92f12666145186-383', 'legacy-3d92f12666145186-398', 'legacy-3d92f12666145186-625', 'legacy-3d92f12666145186-633', 'legacy-3d92f12666145186-641', 'legacy-3d92f12666145186-649', 'legacy-3d92f12666145186-657', 'legacy-3d92f12666145186-666', 'legacy-3d92f12666145186-861', 'legacy-3d92f12666145186-869', 'legacy-3d92f12666145186-876', 'legacy-3d92f12666145186-896', 'legacy-3d92f12666145186-904', 'legacy-3d92f12666145186-910', 'legacy-3d92f12666145186-913']:
+   g=games[gid];self.assertTrue(g.get("record"));self.assertFalse(can_submit(g));self.assertIsNone(detail(g)["issue"]);self.assertTrue(_sgf_key(detail(g)["sgf"]))
+
+ def test_wei_1228_verified_batch_upload_closed(self):
+  games=json.load(gzip.open(ROOT/"frontend/catalog.json.gz"))["games"]
+  for gid in ['legacy-3d92f12666145186-420', 'legacy-3d92f12666145186-444', 'legacy-3d92f12666145186-466', 'legacy-3d92f12666145186-496', 'legacy-3d92f12666145186-512', 'legacy-3d92f12666145186-528', 'legacy-3d92f12666145186-547', 'legacy-3d92f12666145186-566', 'legacy-3d92f12666145186-590', 'legacy-3d92f12666145186-634', 'legacy-3d92f12666145186-642', 'legacy-3d92f12666145186-650', 'legacy-3d92f12666145186-697', 'legacy-3d92f12666145186-715', 'legacy-3d92f12666145186-734', 'legacy-3d92f12666145186-762', 'legacy-3d92f12666145186-783', 'legacy-3d92f12666145186-801', 'legacy-3d92f12666145186-819', 'legacy-3d92f12666145186-831', 'legacy-3d92f12666145186-839', 'legacy-3d92f12666145186-862']:
    g=games[gid];self.assertTrue(g.get("record"));self.assertFalse(can_submit(g));self.assertIsNone(detail(g)["issue"]);self.assertTrue(_sgf_key(detail(g)["sgf"]))
