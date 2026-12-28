@@ -17,6 +17,10 @@ for(const period of ['0','36','12']){
   assert.equal(x.stat.scored.length,expected.length);
   const mean=expected.reduce((n,g)=>n+g.score.players[x.name].score,0)/expected.length;
   assert.ok(Math.abs(x.stat.score-mean)<1e-10);
+  const valid=expected.map(g=>g.score.players[x.name]).filter(v=>Number.isInteger(v.largeLoss)&&v.loss?.[1]>0);
+  const hands=valid.reduce((n,v)=>n+v.loss[1],0);
+  const errors=valid.reduce((n,v)=>n+v.largeLoss,0);
+  assert.ok(hands?Math.abs(x.stat.bad-100*errors/hands)<1e-10:x.stat.bad===null);
   assert.equal(names.has(x.name),Boolean(cat.people[x.name]?.last&&cat.people[x.name].last>='2024-12-28'));
  }
  const scores=all.map(x=>x.stat.score);assert.ok(scores.every((x,i)=>i===0||x<=scores[i-1]));
@@ -87,6 +91,8 @@ for(const phase of ["0","1","2"]){
     const x=expected.find(v=>v.name===row.name);assert.ok(x);
     assert.equal(row.stat.scored.length,x.sides.length);
     assert.equal(row.stat.hands,x.hands);
+    const errors=x.sides.reduce((n,v)=>n+v.largeLoss,0);
+    assert.ok(Math.abs(row.stat.bad-100*errors/x.hands)<1e-10);
     assert.ok(Math.abs(row.stat.score-x.sides.reduce((sum,v)=>sum+v.score,0)/x.sides.length)<1e-10);
     for(const key of ["first","good","loss"]){
      const count=x.sides.reduce((n,v)=>n+v[key][1],0), total=x.sides.reduce((n,v)=>n+v[key][0],0);
@@ -105,3 +111,48 @@ assert.match(phaseHtml,/末段（151手以后）/);
 assert.match(phaseHtml,/<option value="200" selected>200手起<\/option>/);
 assert.match(phaseHtml,/<option value="500" selected>500手起<\/option>/);
 console.log("Stage, length and valid-hand filters verified");
+// Exact custom ranges from the archived move audits. No lookahead beyond end.
+const ranges=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(root,'frontend/score-ranges.json.gz'))));
+ctx.ranges=ranges;
+vm.runInContext('rangeData=ranges',ctx);
+let verified=0;
+for(const game of Object.values(cat.games).filter(g=>g.score&&g.members?.length!==4)){
+ const rows=ranges.games[game.score.analysis];
+ assert.equal(rows.length,game.score.moves);
+ for(const name of Object.keys(game.score.players)){
+  for(const [i,lo,hi] of [[0,1,60],[1,61,150]]){
+   const expected=game.score.players[name].phaseStats[i];
+   if(game.score.moves<hi||expected.score==null)continue;
+   ctx.gid=game.id;ctx.who=name;ctx.lo=lo;ctx.hi=hi;
+   const actual=vm.runInContext('intervalStats(games[gid],who,lo,hi)',ctx);
+   assert.ok(Math.abs(actual.score-expected.score)<1e-10);
+   for(const key of ['first','good','loss']){
+    assert.ok(Math.abs(actual[key][0]-expected[key][0])<1e-9);
+    assert.equal(actual[key][1],expected[key][1]);
+   }
+   assert.equal(actual.largeLoss,expected.largeLoss);verified++;
+  }
+ }
+}
+const custom=vm.runInContext('scoreRankRows("active","0","score",10,"custom","0",0,[81,120])',ctx);
+assert.ok(custom.length>0);
+for(const row of custom){
+ assert.ok(row.stat.scored.every(g=>g.score.moves>=120&&g.members?.length!==4));
+ assert.equal(row.stat.hands,row.stat.scored.length*20);
+}
+const customHTML=vm.runInContext('route={page:"scores",scorePhase:"custom",scoreFrom:"81",scoreTo:"120"};scoreRankPage()',ctx);
+assert.match(customHTML,/81–120手/);assert.match(customHTML,/应用区间/);
+assert.match(customHTML,/<th>百手大失误<\/th>/);
+assert.doesNotMatch(customHTML,/局均大失误/);
+const personalHtml=vm.runInContext('route={page:"stats",person:"丁阳"};statsPage()',ctx);
+assert.match(personalHtml,/百手大失误/);assert.doesNotMatch(personalHtml,/局均大失误/);
+for(const row of custom){
+ ctx.customGames=row.stat.scored;ctx.customName=row.name;
+ const expected=vm.runInContext('badPerHundred(customGames.map(g=>intervalStats(g,customName,81,120)))',ctx);
+ assert.ok(Math.abs(expected-row.stat.bad)<1e-10);
+}
+assert.match(customHTML,/<th>平均难度 B<\/th>/);
+assert.doesNotMatch(customHTML,/<th>有效手数<\/th>/);
+const byDifficulty=vm.runInContext('scoreRankRows("active","0","difficulty",10,"custom","0",0,[81,120])',ctx);
+assert.ok(byDifficulty.every((v,i)=>!i||byDifficulty[i-1].stat.difficulty>=v.stat.difficulty));
+console.log('Exact standard windows verified:',verified,'custom 81–120:',custom.length,'players',custom.reduce((n,r)=>n+r.stat.scored.length,0),'player-games');

@@ -1,6 +1,7 @@
 "use strict";
 let browserHistory=false;
 try{browserHistory=top.location.origin===location.origin;}catch{}
+let rangeBoot=null;
 let loadedVersion, boot, awaiting="", detailAck="", detailCache=new Map(), pendingIntake=null;
 const post=(type,fields)=>parent.postMessage({isStreamlitMessage:true,type,...fields},"*");
 const ready=()=>post("streamlit:componentReady",{apiVersion:1});
@@ -27,6 +28,20 @@ function render(){
  const screens={rank:rankPage,player:playerPage,stats:statsPage,scores:scoreRankPage,events:eventPage,games:gamesPage,game:gamePage};
  $("#app").innerHTML=(screens[page]||rankPage)();
  mountBoard();height();
+ if(page==="scores"&&route.scorePhase==="custom"&&!rangeData&&!rangeBoot){
+  const version=loadedVersion;
+  rangeBoot=fetch("score-ranges.json.gz?v="+encodeURIComponent(version||"local")).then(async response=>{
+   if(!response.ok)throw Error("Range data unavailable");
+   const bytes=new Uint8Array(await response.arrayBuffer());
+   const stream=new Blob([bytes]).stream();
+   const data=await new Response(bytes[0]===31&&bytes[1]===139?stream.pipeThrough(new DecompressionStream("gzip")):stream).json();
+   if(loadedVersion!==version)return;
+   if(data.version!==catalog.scoreVersion||allGames.some(g=>isSoloStatGame(g)&&g.score&&data.games?.[g.score.analysis]?.length!==g.score.moves))throw Error("Range data mismatch");
+   rangeData=data;
+  }).catch(()=>{if(loadedVersion===version)rangeDataError=true;}).finally(()=>{
+   if(loadedVersion===version&&route.page==="scores"&&route.scorePhase==="custom")render();
+  });
+ }
 }
 function go(next,restore=true,writeAddress=true){
  const pane=$("#results-list");
@@ -69,7 +84,7 @@ window.addEventListener("message",async ev=>{
  const a=ev.data.args;
  try{
   if(loadedVersion!==a.version){
-   loadedVersion=a.version;
+   loadedVersion=a.version;rangeBoot=null;rangeData=null;rangeDataError=false;
    boot=fetch("catalog.json.gz?v="+encodeURIComponent(a.version)).then(async response=>{
     if(!response.ok)throw Error("读取失败");
     const bytes=new Uint8Array(await response.arrayBuffer());
@@ -149,6 +164,14 @@ document.addEventListener("change",async ev=>{
 });
 document.addEventListener("input",ev=>{if(ev.target.id==="intake-content"&&!pendingIntake){$("#intake-form button").disabled=false;$("#intake-status").textContent="";}});
 document.addEventListener("submit",ev=>{
+ if(ev.target.id==="score-range-form"){
+  ev.preventDefault();
+  const lo=Number($("#score-from").value),hi=Number($("#score-to").value);
+  if(!Number.isInteger(lo)||!Number.isInteger(hi)||lo<1||hi<=lo||hi>1000){
+   $("#score-range-error").textContent="请输入有效起止手数（起始小于截止，1–1000）。";return;
+  }
+  go({...route,page:"scores",scorePhase:"custom",scoreFrom:lo,scoreTo:hi,pg:null},false);return;
+ }
  if(ev.target.id!=="intake-form")return;ev.preventDefault();
  if(pendingIntake){$("#intake-status").textContent="上一份投稿正在处理，请稍候。";return;}
  const gid=ev.target.dataset.game,g=games[gid],content=$("#intake-content").value.trim(),status=$("#intake-status");
