@@ -89,7 +89,7 @@ function playerPage(){
 function scoreStats(n,history){
  const sample=statsSample(n,history),sides=sample.scored.map(g=>g.score.players[n]);
  const moves=sides.reduce((sum,p)=>sum+(p.loss?.[1]||0),0);
- return '<h2>发挥分 · '+e(catalog.scoreVersion||"")+'</h2><p>'+sample.scored.length+' / '+sample.finished.length+' 局已评分 · '+moves+' 手可计算原始目损</p><p>逐局平均发挥分 '+num(sample.score)+' · 一选率 '+pct(sample.first,1)+' · 好手率 '+pct(sample.good,1)+' · 原始均损 '+num(sample.loss,2)+' 目</p>'+link("Check My Stats · 查看详细统计",{page:"stats",person:n,back:originRoute()},"action")+
+ return '<h2>发挥分 · '+e(catalog.scoreVersion||"")+'</h2><p>'+sample.scored.length+' / '+sample.finished.length+' 局单人已评分 · '+moves+' 手可计算原始目损</p><p>逐局平均发挥分 '+num(sample.score,2)+' · 一选率 '+pct(sample.first,1)+' · 好手率 '+pct(sample.good,1)+' · 原始均损 '+num(sample.loss,2)+' 目</p>'+link("Check My Stats · 查看详细统计",{page:"stats",person:n,back:originRoute()},"action")+
  drillEntry(n);
 }
 function drillEntry(n){
@@ -101,7 +101,7 @@ function drillEntry(n){
 // Match the ratings page's default 24-month activity window.
 function scoreRankRows(activity,period,sort){
  const activeSince=cutoff(24), start=period==="0"?"":cutoff(Number(period));
- const sample=allGames.filter(g=>g.score&&(!start||(g.order||g.date||"")>=start));
+ const sample=allGames.filter(g=>isSoloStatGame(g)&&g.score&&(!start||(g.order||g.date||"")>=start));
  const list=[...listedNames].filter(name=>{
   const active=Boolean(people[name]?.last && people[name].last>=activeSince);
   return activity==="all"||(activity==="active"?active:!active);
@@ -120,6 +120,6 @@ function scoreRankPage(){
  selectField("评分时间范围","scorePeriod",[["0","全部年份"],["36","近三年"],["12","近一年"]],period)+
  selectField("排序指标","metric",[["score","平均发挥分"],["first","一选率"],["good","好手率"],["loss","原始均损"],["bad","局均大失误"]],sort)+'</div>'+
  '<p class="sub"><strong>'+list.length+' 人 · '+list.reduce((n,x)=>n+x.stat.scored.length,0)+' 人次评分</strong> · '+e(range)+'。活跃指近两年有计分对局，与等级分排行默认口径一致；时间范围仅筛选参与计算的已评分对局，两项筛选独立。</p>'+
- '<p class="sub">发挥分版本 '+e(catalog.scoreVersion||"")+' · 按已评分样本统计，样本数量不同，比较时请留意。发挥分每局等权，一选率、好手率和原始均损按有效手数汇总。局均大失误为原始目损超过5目的手数除以有有效目损数据的已评分局数。</p>'+
+ '<p class="sub">发挥分版本 '+e(catalog.scoreVersion||"")+' · 仅统计已评分单人实战（联棋不计入），样本数量不同，比较时请留意。发挥分每局等权，一选率、好手率和原始均损按有效手数汇总。局均大失误为原始目损超过5目的手数除以有有效目损数据的已评分局数。</p>'+
  (list.length?visiblePage(list,part=>rankTable(["名次","棋手","已评分","发挥分","一选率","好手率","原始均损","局均大失误"],part.map(x=>[e(list.indexOf(x)+1),personLink(x.name),e(x.stat.scored.length),num(x.stat.score,2),pct(x.stat.first,1),pct(x.stat.good,1),num(x.stat.loss,2),num(x.stat.bad,2)])),30):empty("当前筛选范围没有已评分对局。"));
 }

@@ -13,7 +13,7 @@ for(const period of ['0','36','12']){
  const names=new Set(active.map(x=>x.name));assert.ok(inactive.every(x=>!names.has(x.name)));
  const cutoff=period==='36'?'2023-12-28':period==='12'?'2025-12-28':'';
  for(const x of all){
-  const expected=Object.values(cat.games).filter(g=>Number.isFinite(g.score?.players?.[x.name]?.score)&&g.win&&(!cutoff||(g.order||g.date)>=cutoff)&&!['确认弃权','轮空','未完成'].includes(g.state));
+  const expected=Object.values(cat.games).filter(g=>(g.members||[]).length!==4&&Number.isFinite(g.score?.players?.[x.name]?.score)&&g.win&&(!cutoff||(g.order||g.date)>=cutoff)&&!['确认弃权','轮空','未完成'].includes(g.state));
   assert.equal(x.stat.scored.length,expected.length);
   const mean=expected.reduce((n,g)=>n+g.score.players[x.name].score,0)/expected.length;
   assert.ok(Math.abs(x.stat.score-mean)<1e-10);
@@ -29,7 +29,30 @@ for(const period of ['0','36','12']){
 const html=vm.runInContext('route={scoreActivity:"active",scorePeriod:"12",metric:"score"};scoreRankPage()',ctx);
 assert.match(html,/评分时间范围/);assert.match(html,/活跃度/);
 assert.match(html,/<td>\d+\.\d{2}<\/td><td>\d+\.\d%/);
-const baseline=vm.runInContext('[...listedNames].map(name=>({name,stat:statsSample(name,allGames.filter(g=>hasPlayer(g,name)))})).filter(x=>x.stat.scored.length)',ctx);
+// Protect all personal aggregates, not merely the ranking table.
+const pairs=Object.values(cat.games).filter(g=>g.members?.length===4&&g.score);
+assert.ok(pairs.length>0);
+assert.ok(pairs.every(g=>!g.eligible&&Object.keys(g.score.players).length===4));
+const checks=vm.runInContext(`[...listedNames].map(name=>{
+ const history=allGames.filter(g=>hasPlayer(g,name));
+ return {name,withPairs:statsSample(name,history),solo:statsSample(name,history.filter(g=>g.members?.length!==4))};
+})`,ctx);
+for(const {name,withPairs,solo} of checks){
+ assert.deepEqual(withPairs,solo,name);
+ assert.ok(withPairs.scored.every(g=>g.members?.length!==4));
+ assert.ok(withPairs.finished.every(g=>g.members?.length!==4));
+}
+for(const name of new Set(pairs.flatMap(g=>Object.keys(g.score.players)))){
+ const rank=rows('all','0').find(r=>r.name===name);
+ const expected=Object.values(cat.games).filter(g=>(g.members||[]).length!==4&&Number.isFinite(g.score?.players?.[name]?.score)&&g.win&&!['确认弃权','轮空','未完成'].includes(g.state));
+ assert.equal(rank?.stat.scored.length||0,expected.length,name);
+ if(expected.length)assert.ok(Math.abs(rank.stat.score-expected.reduce((n,g)=>n+g.score.players[name].score,0)/expected.length)<1e-10,name);
+ const views=vm.runInContext(`route={person:${JSON.stringify(name)},page:"stats"};statsPage()`,ctx);
+ assert.match(views,/仅统计单人实战/);
+ for(const g of pairs.filter(g=>Object.hasOwn(g.score.players,name)))assert.ok(!views.includes(encodeURIComponent(g.id)),name+" pair leaked into personal stats");
+}
+console.log('All five pair-Go records retain seat scores and are excluded from all personal summaries.');
+const baseline=vm.runInContext('[...listedNames].map(name=>({name,stat:statsSample(name,allGames.filter(g=>hasPlayer(g,name)&&g.members?.length!==4))})).filter(x=>x.stat.scored.length)',ctx);
 assert.equal(rows('all','0').length,baseline.length);
 assert.equal(rows('all','0').reduce((n,x)=>n+x.stat.scored.length,0),baseline.reduce((n,x)=>n+x.stat.scored.length,0));
 console.log('All score filters and exact sample averages verified.');
