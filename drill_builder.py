@@ -3,7 +3,23 @@ from urllib.parse import quote
 from sgfmill import sgf, boards
 R=pathlib.Path(__file__).resolve().parent
 F=R/'frontend'
+# Keep the legacy filenames and browser storage namespaces unchanged.
 PLAYERS={'丁阳':('ding-drills.html','ding-yang'),'刘博东':('liu-drills.html','liu-bodong'),'王早':('zao-drills.html','wang-zao')}
+
+def games_for(CAT, who):
+    return [g for g in CAT['games'].values() if g.get('score') and len(g.get('members',[]))!=4
+            and who in (g.get('p'),g.get('q')) and who in g['score']['players']]
+
+def player_banks(CAT):
+    # Only canonical public profiles with rated solo games, not arbitrary names.
+    scored={name for g in CAT['games'].values() if g.get('score') and len(g.get('members',[]))!=4
+            for name in g['score']['players'] if name in (g.get('p'),g.get('q'))}
+    result={}
+    for who in sorted(scored & set(CAT['people'])):
+        key='player-'+hashlib.sha256(who.encode('utf-8')).hexdigest()[:24]
+        result[who]=PLAYERS.get(who,(key+'-drills.html',key))
+    assert len({v[0] for v in result.values()})==len(result)==len({v[1] for v in result.values()})
+    return result
 LET='ABCDEFGHJKLMNOPQRST'
 def toidx(p):return None if p is None else (18-p[0])*19+p[1]
 def pt(m):
@@ -35,7 +51,7 @@ def rnd(v,n=3):return round(v,n) if v is not None else None
 
 
 def build(CAT,INDEX,who,key,signature):
-    games=[g for g in CAT['games'].values() if g.get('score') and len(g.get('members',[]))!=4 and who in (g.get('p'),g.get('q')) and who in g['score']['players']]
+    games=games_for(CAT,who)
     out=[];truncated=[];counts=collections.Counter()
     with sqlite3.connect('file:'+str(R/'public_data/archive.sqlite')+'?mode=ro',uri=True) as db:
         for g in sorted(games,key=lambda g:(g.get('date') or g.get('order') or '',g['id'])):
@@ -75,7 +91,7 @@ def build(CAT,INDEX,who,key,signature):
                     cand.append([x['move'],rnd(max(0,sign*(best['scoreLead']-x['scoreLead'])),2),cv(x['winrate']),rnd(sign*x['scoreLead'],2),x['visits']])
                 winloss=rnd(cv(root['wr'])-cv(after['wr']),1)
                 opp=sc['white'] if color=='B' else sc['black']
-                q=dict(id=g['id']+'-'+str(i),game=g['id'],n=i,color=color,year=g['competitionYear'] or int((g.get('date') or g.get('order'))[:4]),date=g.get('date') or g.get('order') or '',event=CAT['events'].get(g['event'],g['event']) if isinstance(CAT['events'],dict) else g['event'],round=g['round'],opp=opp,visits=ix['visits'],phase='布局' if i<=60 else '中盘' if i<=150 else '末段',loss=rnd(a['l'],3),difficulty=rnd(a.get('B'),2),wr0=cv(root['wr']),wr1=cv(after['wr']),lead0=rnd(sign*root['lead'],2),lead1=rnd(sign*after['lead'],2),best=best['move'],wrong=a['m'],candidate=cand,b=initial,last=toidx(steps[i-2][1]) if i>1 else None,legal=legal_points(start,oldko,color),actual=[xy(x[1]) for x in actual],actualFrames=[x[2] for x in actual],pv=pv,pvFrames=frames,cov=rnd(a.get('cov'),5),pvComplete=len(pv)==len(best['pv']))
+                q=dict(id=g['id']+'-'+str(i),game=g['id'],n=i,color=color,year=g['competitionYear'] or int((g.get('date') or g.get('order'))[:4]),date=g.get('date') or g.get('order') or '',event=CAT['events'].get(g['event'],g['event']) if isinstance(CAT['events'],dict) else g['event'],round=g['round'],opp=opp,visits=ix['visits'],phase='布局' if i<=60 else '中盘' if i<=150 else '末段',loss=(a['l'] if rnd(a['l'],3)<=5 else rnd(a['l'],3)),difficulty=rnd(a.get('B'),2),wr0=cv(root['wr']),wr1=cv(after['wr']),lead0=rnd(sign*root['lead'],2),lead1=rnd(sign*after['lead'],2),best=best['move'],wrong=a['m'],candidate=cand,b=initial,last=toidx(steps[i-2][1]) if i>1 else None,legal=legal_points(start,oldko,color),actual=[xy(x[1]) for x in actual],actualFrames=[x[2] for x in actual],pv=pv,pvFrames=frames,cov=rnd(a.get('cov'),5),pvComplete=len(pv)==len(best['pv']))
                 out.append(q);found+=1;counts[q['year']]+=1
             assert found==sc['players'][who]['largeLoss'],(g['id'],found,sc['players'][who]['largeLoss'])
     assert len(out)==len({x['id'] for x in out})
@@ -110,9 +126,8 @@ def ensure(catalog=None, force=False):
     try: manifest=json.loads(manifest_path.read_text())
     except (OSError,ValueError): manifest={}
     result={}
-    pending_writes=[]
-    for who,(filename,key) in PLAYERS.items():
-        games=sorted([g for g in CAT['games'].values() if g.get('score') and len(g.get('members',[]))!=4 and who in (g.get('p'),g.get('q')) and who in g['score']['players']],key=lambda g:g['id'])
+    for who,(filename,key) in player_banks(CAT).items():
+        games=sorted(games_for(CAT,who),key=lambda g:g['id'])
         h=hashlib.sha256(template.encode()+builder)
         for g in games:
             item=INDEX[g['score']['analysis']]
@@ -128,10 +143,9 @@ def ensure(catalog=None, force=False):
         rendered=template
         for a,b in replacements.items(): rendered=rendered.replace(a,b)
         assert rendered.count('__QUESTIONS__')==1
-        pending_writes.append((F/filename,rendered.replace('__QUESTIONS__',payload)))
+        atomic_text(F/filename,rendered.replace('__QUESTIONS__',payload))
         result[who]={'file':filename,'version':signature,'count':data['count'],'games':data['games']}
         print(who,data['games'],'games',data['count'],'questions',flush=True)
-    for path,value in pending_writes: atomic_text(path,value)
     if result!=manifest: atomic_text(manifest_path,json.dumps(result,ensure_ascii=False,sort_keys=True))
     return result
 

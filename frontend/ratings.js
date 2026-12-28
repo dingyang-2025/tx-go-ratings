@@ -57,7 +57,7 @@ function trend(name,start){
 }
 function playerPage(){
  const n=route.person;
- if(!own(people,n)&&listedNames.has(n))return backLink()+'<h1>'+e(n)+'</h1><p class="sub">原表登记名称 · 暂无可关联的个人评级</p>'+link("Check My Stats · 查看详细统计",{page:"stats",person:n},"action")+'<h2>赛事记录</h2>'+recent(allGames.filter(g=>hasPlayer(g,n))).map(g=>gameRow(g,n)).join("");
+ if(!own(people,n)&&listedNames.has(n))return backLink()+'<h1>'+e(n)+'</h1><p class="sub">原表登记名称 · 暂无可关联的个人评级</p>'+link("Check My Stats · 查看详细统计",{page:"stats",person:n},"action")+drillEntry(n)+'<h2>赛事记录</h2>'+recent(allGames.filter(g=>hasPlayer(g,n))).map(g=>gameRow(g,n)).join("");
  if(!own(people,n))return empty("当前公开评级档案中没有这名棋手。")+link("查看排行",{page:"rank"});
  const p=people[n],history=p.games.map(id=>games[id]),wins=history.filter(g=>g.win===n).length;
  const rank=ladder().findIndex(([name])=>name===n)+1;
@@ -93,9 +93,9 @@ function scoreStats(n,history){
  drillEntry(n);
 }
 function drillEntry(n){
- const bank=drillBanks[n];if(!bank||!bank.count)return "";
+ const bank=drillBanks[n];if(!bank||!bank.count)return '<div class="drill-entry"><span class="sub">'+e(n)+'的错题集 · 暂无可练习错题</span><small>已评分单人对局积累后自动开放</small></div>';
  const count=bank.count;const url=new URL(bank.file,location.href);url.searchParams.set("v",bank.version);
- return '<div class="drill-entry"><a class="action" href="'+e(url.href)+'" target="_blank" rel="noopener">我的错题集 · '+count+' 道 ›</a><small>随机训练 10 题、顺序练习与 AI 正解变化</small></div>';
+ return '<div class="drill-entry"><a class="action" href="'+e(url.href)+'" target="_blank" rel="noopener">'+e(n)+'的错题集 · '+count+' 道 ›</a><small>随机训练 10 题、顺序练习与 AI 正解变化</small></div>';
 }
 function scoreRankPage(){
  const sort=route.metric||"score";
