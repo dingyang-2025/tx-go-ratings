@@ -22,7 +22,7 @@ function publicBase(){
 }
 function own(r,k){return Object.hasOwn(r,k);}
 function gameLink(g,label,cls=""){
- const target=route.page==="games"?{...route,id:g.id}:{page:"game",id:g.id,back:originRoute()};
+ const target=route.page==="games"?{...route,id:g.id,move:null}:{page:"game",id:g.id,back:originRoute()};
  return link(label,target,cls);
 }
 function personLink(name){return listedNames.has(name)?link(name,{page:"player",person:name,back:originRoute()}):e(name||"—");}

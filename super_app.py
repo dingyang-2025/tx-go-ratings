@@ -137,7 +137,7 @@ def site():
     if route is None:
         route = dict(st.query_params)
     if "source" in route and route["source"] in data["sources"]:
-        route = {"page":"game","id":data["sources"][route["source"]]}
+        route = {"page":"game","id":data["sources"][route["source"]], **({"move": route["move"]} if "move" in route else {})}
     payload = None
     if route.get("page") in ("game","games") and route.get("id") in data["games"]:
         payload = selected_game(route["id"],version,(ROOT/"review_board.html").stat().st_mtime_ns,PERFORMANCE_VERSION)

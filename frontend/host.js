@@ -61,7 +61,7 @@ function go(next,restore=true,writeAddress=true){
 }
 function browserRoute(){
  const r=Object.fromEntries(new URLSearchParams(top.location.search));
- if(r.source&&catalog.sources[r.source])return {page:"game",id:catalog.sources[r.source]};
+ if(r.source&&catalog.sources[r.source])return clean({page:"game",id:catalog.sources[r.source],move:r.move});
  return r;
 }
 if(browserHistory){

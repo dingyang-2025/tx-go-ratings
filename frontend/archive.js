@@ -147,7 +147,7 @@ function mountBoard(){
  const d=detailCache.get(slot.dataset.id);if(!d)return;
  slot.replaceChildren();
  if(d.issue){const alert=document.createElement("p");alert.textContent=d.issue;slot.append(alert);}
- const frame=document.createElement("iframe");frame.className="boardframe";frame.title="互动复盘";frame.srcdoc=d.board;
+ const frame=document.createElement("iframe");frame.className="boardframe";frame.title="互动复盘";frame.dataset.initialMove=route.move??"";frame.dataset.gameId=d.id;frame.dataset.shareBase=publicBase();frame.srcdoc=d.board;
  frame.onload=()=>{const doc=frame.contentDocument;if(!doc)return;
   const resize=()=>{const h=Math.ceil(doc.querySelector("main")?.getBoundingClientRect().bottom||0)+12;
    if(h>50&&frame.style.height!==h+"px")frame.style.height=h+"px";};
