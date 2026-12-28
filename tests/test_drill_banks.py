@@ -4,7 +4,8 @@ import json
 import re
 import unittest
 from pathlib import Path
-from drill_builder import PLAYERS, build, player_banks, games_for
+from drill_builder import PLAYERS, build, player_banks, games_for, ensure
+from site_catalog import drill_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
@@ -38,6 +39,12 @@ class DrillBankTests(unittest.TestCase):
             self.assertEqual(data["sessionKey"],key+"-go-drill-session-v1")
             self.assertEqual(len({q["id"] for q in data["questions"]}),data["count"])
             self.assertTrue(all(q["loss"]>5 and q["pv"] and q["pv"][0]==q["best"] and q["opp"]!=who for q in data["questions"]))
+
+    def test_rank_phases_do_not_invalidate_drill_banks(self):
+        projected = drill_catalog(self.catalog)
+        self.assertEqual(ensure(projected), self.manifest)
+        self.assertTrue(any("phaseStats" in p for g in self.catalog["games"].values()
+                            for p in (g.get("score") or {}).get("players",{}).values()))
 
     def test_all_scored_profiles_and_legacy_keys(self):
         expected={n for g in self.catalog["games"].values() if g.get("score") and len(g.get("members",[]))!=4 for n in g["score"]["players"] if n in (g.get("p"),g.get("q")) and n in self.catalog["people"]}

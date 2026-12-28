@@ -14,7 +14,7 @@ import streamlit.components.v1 as components
 import importlib
 import site_catalog
 from performance_v33 import VERSION as PERFORMANCE_VERSION
-if getattr(site_catalog, "VERSION", None) != PERFORMANCE_VERSION:
+if getattr(site_catalog, "VERSION", None) != PERFORMANCE_VERSION or not hasattr(site_catalog, "drill_catalog"):
     site_catalog = importlib.reload(site_catalog)
 
 from drill_builder import ensure as update_drill_banks
@@ -54,7 +54,7 @@ def ensure_drills(version, manifest_stamp):
     """Refresh on a data release even if an offline exporter omitted rebuilding drills."""
     data, _ = catalog()
     try:
-        return update_drill_banks(data)
+        return update_drill_banks(site_catalog.drill_catalog(data))
     except Exception:
         logging.exception("Drill bank refresh failed; retaining previous published banks")
         try: return json.loads((FRONTEND/"drill-manifest.json").read_text())

@@ -221,6 +221,20 @@ def snapshot(scores=None):
     return dict(games=games,people=people,events=events,ranks=ranks,sources=sources,scoreVersion=VERSION)
 
 
+def drill_catalog(data):
+    # Rankings-only statistics must not invalidate every existing drill bank.
+    games = {}
+    for ident, g in data["games"].items():
+        if not g.get("score"):
+            games[ident] = g
+            continue
+        score = g["score"]
+        players = {name: {k:v for k,v in side.items() if k != "phaseStats"}
+                   for name, side in score["players"].items()}
+        games[ident] = {**g, "score": {**score, "players": players}}
+    return {**data, "games": games}
+
+
 def detail(g):
     if not g or not g.get("record"):
         return None
@@ -244,4 +258,4 @@ if __name__=="__main__":
     (ROOT/"frontend/catalog.json.gz").write_bytes(gzip.compress(raw,mtime=0))
     print(len(catalog["games"]),"archive entries,",len(raw),"uncompressed bytes")
     from drill_builder import ensure
-    ensure(catalog)
+    ensure(drill_catalog(catalog))
