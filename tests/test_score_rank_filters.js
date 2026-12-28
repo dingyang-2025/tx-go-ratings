@@ -6,7 +6,7 @@ const ctx=vm.createContext({console,URL,URLSearchParams,document:{body:{insertAd
 vm.runInContext(`const RealDate=Date; Date=class extends RealDate{constructor(...args){super(...(args.length?args:['2026-12-28T12:00:00Z']))}};`,ctx);
 for(const n of ['core.js','statistics.js','ratings.js'])vm.runInContext(fs.readFileSync(path.join(root,'frontend',n),'utf8'),ctx);
 vm.runInContext('initCatalog(cat)',ctx);
-function rows(a,p,s='score'){return vm.runInContext(`scoreRankRows("${a}","${p}","${s}")`,ctx)}
+function rows(a,p,s='score',m=0){return vm.runInContext(`scoreRankRows("${a}","${p}","${s}",${m})`,ctx)}
 for(const period of ['0','36','12']){
  const all=rows('all',period),active=rows('active',period),inactive=rows('inactive',period);
  assert.equal(all.length,active.length+inactive.length);
@@ -24,10 +24,24 @@ for(const period of ['0','36','12']){
   const r=rows('all',period,sort).map(x=>x.stat[sort]);
   assert.ok(r.every((x,i)=>i===0||x==null||r[i-1]!=null&&(['loss','bad'].includes(sort)?x>=r[i-1]:x<=r[i-1])));
  }
- console.log(period,all.length,active.length,inactive.length,'scored player-games',all.reduce((n,x)=>n+x.stat.scored.length,0));
+ for(const activity of ['all','active','inactive']){
+  for(const sort of ['score','first','good','loss','bad']){
+   const unrestricted=rows(activity,period,sort),limited=rows(activity,period,sort,10);
+   assert.deepEqual(limited,unrestricted.filter(x=>x.stat.scored.length>=10));
+  }
+ }
+ console.log(period,all.length,active.length,inactive.length,'10+ all/active/inactive',...[ 'all','active','inactive'].map(a=>rows(a,period,'score',10).length),'scored player-games',all.reduce((n,x)=>n+x.stat.scored.length,0));
 }
-const html=vm.runInContext('route={scoreActivity:"active",scorePeriod:"12",metric:"score"};scoreRankPage()',ctx);
-assert.match(html,/评分时间范围/);assert.match(html,/活跃度/);
+const html=vm.runInContext('route={scoreActivity:"active",scorePeriod:"12",scoreMin:"0",metric:"score"};scoreRankPage()',ctx);
+assert.match(html,/评分时间范围/);assert.match(html,/活跃度/);assert.match(html,/评分局数/);
+assert.match(html,/<option value="0" selected>全部<\/option>/);
+const limitedHtml=vm.runInContext('route={scoreActivity:"active",scorePeriod:"12",scoreMin:"10",metric:"score"};scoreRankPage()',ctx);
+assert.match(limitedHtml,/<option value="10" selected>10局起<\/option>/);
+assert.match(limitedHtml,new RegExp(rows('active','12','score',10).length+' 人 ·'));
+const defaultHtml=vm.runInContext('route={page:"scores"};scoreRankPage()',ctx);
+assert.match(defaultHtml,/<option value="active" selected>活跃<\/option>/);
+assert.match(defaultHtml,/<option value="10" selected>10局起<\/option>/);
+assert.match(defaultHtml,new RegExp(rows('active','0','score',10).length+' 人 ·'));
 assert.match(html,/<td>\d+\.\d{2}<\/td><td>\d+\.\d%/);
 // Protect all personal aggregates, not merely the ranking table.
 const pairs=Object.values(cat.games).filter(g=>g.members?.length===4&&g.score);
