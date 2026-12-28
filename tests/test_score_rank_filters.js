@@ -1,0 +1,35 @@
+/* Data and filter contract for the browser-rendered scores ranking. */
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),zlib=require('node:zlib'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const cat=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(root,'frontend/catalog.json.gz'))));
+const ctx=vm.createContext({console,URL,URLSearchParams,document:{body:{insertAdjacentHTML(){}},referrer:'https://example.invalid/'},location:{origin:'https://example.invalid'},cat});
+vm.runInContext(`const RealDate=Date; Date=class extends RealDate{constructor(...args){super(...(args.length?args:['2026-12-28T12:00:00Z']))}};`,ctx);
+for(const n of ['core.js','statistics.js','ratings.js'])vm.runInContext(fs.readFileSync(path.join(root,'frontend',n),'utf8'),ctx);
+vm.runInContext('initCatalog(cat)',ctx);
+function rows(a,p,s='score'){return vm.runInContext(`scoreRankRows("${a}","${p}","${s}")`,ctx)}
+for(const period of ['0','36','12']){
+ const all=rows('all',period),active=rows('active',period),inactive=rows('inactive',period);
+ assert.equal(all.length,active.length+inactive.length);
+ const names=new Set(active.map(x=>x.name));assert.ok(inactive.every(x=>!names.has(x.name)));
+ const cutoff=period==='36'?'2023-12-28':period==='12'?'2025-12-28':'';
+ for(const x of all){
+  const expected=Object.values(cat.games).filter(g=>Number.isFinite(g.score?.players?.[x.name]?.score)&&g.win&&(!cutoff||(g.order||g.date)>=cutoff)&&!['确认弃权','轮空','未完成'].includes(g.state));
+  assert.equal(x.stat.scored.length,expected.length);
+  const mean=expected.reduce((n,g)=>n+g.score.players[x.name].score,0)/expected.length;
+  assert.ok(Math.abs(x.stat.score-mean)<1e-10);
+  assert.equal(names.has(x.name),Boolean(cat.people[x.name]?.last&&cat.people[x.name].last>='2024-12-28'));
+ }
+ const scores=all.map(x=>x.stat.score);assert.ok(scores.every((x,i)=>i===0||x<=scores[i-1]));
+ for(const sort of ['first','good','loss','bad']){
+  const r=rows('all',period,sort).map(x=>x.stat[sort]);
+  assert.ok(r.every((x,i)=>i===0||x==null||r[i-1]!=null&&(['loss','bad'].includes(sort)?x>=r[i-1]:x<=r[i-1])));
+ }
+ console.log(period,all.length,active.length,inactive.length,'scored player-games',all.reduce((n,x)=>n+x.stat.scored.length,0));
+}
+const html=vm.runInContext('route={scoreActivity:"active",scorePeriod:"12",metric:"score"};scoreRankPage()',ctx);
+assert.match(html,/评分时间范围/);assert.match(html,/活跃度/);
+assert.match(html,/<td>\d+\.\d{2}<\/td><td>\d+\.\d%/);
+const baseline=vm.runInContext('[...listedNames].map(name=>({name,stat:statsSample(name,allGames.filter(g=>hasPlayer(g,name)))})).filter(x=>x.stat.scored.length)',ctx);
+assert.equal(rows('all','0').length,baseline.length);
+assert.equal(rows('all','0').reduce((n,x)=>n+x.stat.scored.length,0),baseline.reduce((n,x)=>n+x.stat.scored.length,0));
+console.log('All score filters and exact sample averages verified.');
