@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import time
+from threading import Thread
 from pathlib import Path
 
 import streamlit as st
@@ -50,15 +51,27 @@ def selected_game(gid, version, board_stamp, scoring_version):
 
 
 @st.cache_resource(max_entries=2, show_spinner=False)
-def ensure_drills(version, manifest_stamp):
-    """Refresh on a data release even if an offline exporter omitted rebuilding drills."""
+def start_drill_refresh(version):
+    """Keep the published banks readable while a fallback refresh runs."""
     data, _ = catalog()
+    def refresh():
+        try:
+            update_drill_banks(site_catalog.drill_catalog(data))
+        except Exception:
+            logging.exception("Drill bank refresh failed; retaining published banks")
+    worker = Thread(target=refresh, name="drill-refresh", daemon=True)
+    worker.start()
+    return worker
+
+
+def ensure_drills(version):
+    # The release contains complete, verified banks. Never block ranking or
+    # archive requests on a potentially expensive drill regeneration.
+    start_drill_refresh(version)
     try:
-        return update_drill_banks(site_catalog.drill_catalog(data))
-    except Exception:
-        logging.exception("Drill bank refresh failed; retaining previous published banks")
-        try: return json.loads((FRONTEND/"drill-manifest.json").read_text())
-        except (OSError,ValueError): return {}
+        return json.loads((FRONTEND/"drill-manifest.json").read_text())
+    except (OSError,ValueError):
+        return {}
 
 
 def intake_token():
@@ -107,7 +120,7 @@ def site():
     [data-testid="stCustomComponentV1"]{display:block;width:100%;border:none}
     </style>""")
     data, version = catalog()
-    drills = ensure_drills(version, (FRONTEND/"drill-manifest.json").stat().st_mtime_ns)
+    drills = ensure_drills(version)
     token=intake_token()
     message = st.session_state.get("association_view")
     if (isinstance(message, dict) and isinstance(message.get("seq"),str)
