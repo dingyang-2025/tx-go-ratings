@@ -101,13 +101,19 @@ def score_index():
                     else:
                         audit=[a for a in data["audit"] if a["c"]=="BW"[i]]
                     side=data["players"][i]
-                    def totals(key):
-                        valid=[a[key] for a in audit if a.get(key) is not None]
-                        return [sum(valid),len(valid)]
-                    players[name]={"score":public_score(side),"first":totals("first"),"good":totals("good"),
-                                   "loss":totals("l"),"difficulty":side.get("B"),
-                                   "largeLoss":sum(a["l"]>5 for a in audit if a.get("l") is not None),
-                                   "stage":[public_score(pair[i]) for pair in data["stage"][1:]] if len(seats)==2 else [None]*3}
+                    def metrics(rows, score):
+                        def totals(key):
+                            valid=[a[key] for a in rows if a.get(key) is not None]
+                            return [sum(valid),len(valid)]
+                        return {"score":public_score(score),"first":totals("first"),"good":totals("good"),
+                                "loss":totals("l"),"difficulty":score.get("B") if score else None,
+                                "largeLoss":sum(a["l"]>5 for a in rows if a.get("l") is not None)}
+                    players[name]=metrics(audit,side)
+                    players[name]["stage"]=[public_score(pair[i]) for pair in data["stage"][1:]] if len(seats)==2 else [None]*3
+                    if len(seats)==2:
+                        players[name]["phaseStats"]=[
+                            metrics([a for a in audit if lo<=a["i"]<=hi],data["stage"][k][i])
+                            for k,lo,hi in [(1,1,60),(2,61,150),(3,151,item["moves"])]]
                 summary[row["game_id"]]={"record":record,"analysis":ident,"moves":item["moves"],
                                           "black":sides[0],"white":sides[1],"players":players}
     return summary

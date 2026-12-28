@@ -70,3 +70,38 @@ const baseline=vm.runInContext('[...listedNames].map(name=>({name,stat:statsSamp
 assert.equal(rows('all','0').length,baseline.length);
 assert.equal(rows('all','0').reduce((n,x)=>n+x.stat.scored.length,0),baseline.reduce((n,x)=>n+x.stat.scored.length,0));
 console.log('All score filters and exact sample averages verified.');
+
+for(const phase of ["0","1","2"]){
+ for(const length of ["0","150","short","medium","long","extra"]){
+  for(const period of ["0","36","12"]){
+   const result=vm.runInContext(`scoreRankRows("active","${period}","score",10,"${phase}","${length}",300)`,ctx);
+   const cutoff=period==="36"?"2023-12-28":period==="12"?"2025-12-28":"";
+   const lengthOK=g=>length==="short"?g.score.moves<=150:length==="medium"?g.score.moves>150&&g.score.moves<=200:length==="long"?g.score.moves>200&&g.score.moves<=250:length==="extra"?g.score.moves>250:g.score.moves>=Number(length);
+   const expected=Object.entries(cat.people).filter(([n,p])=>p.last>="2024-12-28").map(([name])=>{
+    const sides=Object.values(cat.games).filter(g=>g.members?.length!==4&&g.win&&!["确认弃权","轮空","未完成"].includes(g.state)&&(!cutoff||(g.order||g.date)>=cutoff)&&Number.isFinite(g.score?.players?.[name]?.score)&&Number.isFinite(g.score.players[name].phaseStats?.[Number(phase)]?.score)&&lengthOK(g)).map(g=>g.score.players[name].phaseStats[Number(phase)]);
+    const hands=sides.reduce((n,v)=>n+v.loss[1],0);
+    return {name,sides,hands};
+   }).filter(v=>v.sides.length>=10&&v.hands>=300);
+   assert.equal(result.length,expected.length);
+   for(const row of result){
+    const x=expected.find(v=>v.name===row.name);assert.ok(x);
+    assert.equal(row.stat.scored.length,x.sides.length);
+    assert.equal(row.stat.hands,x.hands);
+    assert.ok(Math.abs(row.stat.score-x.sides.reduce((sum,v)=>sum+v.score,0)/x.sides.length)<1e-10);
+    for(const key of ["first","good","loss"]){
+     const count=x.sides.reduce((n,v)=>n+v[key][1],0), total=x.sides.reduce((n,v)=>n+v[key][0],0);
+     assert.ok(count?Math.abs(row.stat[key]-total/count)<1e-10:row.stat[key]===null);
+    }
+   }
+  }
+ }
+}
+for(const phase of ["0","1","2"]){
+ const r=vm.runInContext(`scoreRankRows("active","0","score",10,"${phase}")`,ctx);
+ console.log("phase",phase,"players",r.length,"hands",r.reduce((n,x)=>n+x.stat.hands,0));
+}
+const phaseHtml=vm.runInContext(`route={page:"scores",scorePhase:"2",scoreLength:"200",scoreHands:"500"};scoreRankPage()`,ctx);
+assert.match(phaseHtml,/末段（151手以后）/);
+assert.match(phaseHtml,/<option value="200" selected>200手起<\/option>/);
+assert.match(phaseHtml,/<option value="500" selected>500手起<\/option>/);
+console.log("Stage, length and valid-hand filters verified");

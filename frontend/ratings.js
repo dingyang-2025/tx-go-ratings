@@ -99,13 +99,32 @@ function drillEntry(n){
 }
 // Activity is a player-level property, not a limit on the scoring sample.
 // Match the ratings page's default 24-month activity window.
-function scoreRankRows(activity,period,sort,minGames=0){
+const scorePhases=[["all","全局"],["0","布局"],["1","中盘"],["2","末段"]];
+const scoreLengths=[["0","不限"],["100","100手起"],["150","150手起"],["200","200手起"],["250","250手起"],["short","150手以内"],["medium","151–200手"],["long","201–250手"],["extra","251手起"]];
+function scoreLengthOK(g,length){
+ const moves=g.score.moves;
+ if(length==="short")return moves<=150;
+ if(length==="medium")return moves>150&&moves<=200;
+ if(length==="long")return moves>200&&moves<=250;
+ if(length==="extra")return moves>250;
+ return moves>=Number(length);
+}
+function phaseRankStats(name,items,phase){
+ const base=statsSample(name,items);
+ if(phase==="all")return {...base,hands:base.scored.reduce((n,g)=>n+(g.score.players[name].loss?.[1]||0),0)};
+ const scored=base.scored.filter(g=>Number.isFinite(g.score.players[name].phaseStats?.[Number(phase)]?.score));
+ const sides=scored.map(g=>g.score.players[name].phaseStats[Number(phase)]);
+ const mean=values=>{const vals=values.filter(Number.isFinite);return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;};
+ const weighted=key=>{const count=sides.reduce((n,v)=>n+(v[key]?.[1]||0),0);return count?sides.reduce((n,v)=>n+(v[key]?.[0]||0),0)/count:null;};
+ return {...base,scored,score:mean(sides.map(v=>v.score)),first:weighted("first"),good:weighted("good"),loss:weighted("loss"),difficulty:mean(sides.map(v=>v.difficulty)),bad:mean(sides.filter(v=>Number.isInteger(v.largeLoss)&&v.loss?.[1]>0).map(v=>v.largeLoss)),hands:sides.reduce((n,v)=>n+(v.loss?.[1]||0),0)};
+}
+function scoreRankRows(activity,period,sort,minGames=0,phase="all",length="0",minHands=0){
  const activeSince=cutoff(24), start=period==="0"?"":cutoff(Number(period));
- const sample=allGames.filter(g=>isSoloStatGame(g)&&g.score&&(!start||(g.order||g.date||"")>=start));
+ const sample=allGames.filter(g=>isSoloStatGame(g)&&g.score&&scoreLengthOK(g,length)&&(!start||(g.order||g.date||"")>=start));
  const list=[...listedNames].filter(name=>{
   const active=Boolean(people[name]?.last && people[name].last>=activeSince);
   return activity==="all"||(activity==="active"?active:!active);
- }).map(name=>({name,stat:statsSample(name,sample.filter(g=>hasPlayer(g,name)))})).filter(x=>x.stat.scored.length>=Math.max(1,minGames));
+ }).map(name=>({name,stat:phaseRankStats(name,sample.filter(g=>hasPlayer(g,name)),phase)})).filter(x=>x.stat.scored.length>=Math.max(1,minGames)&&x.stat.hands>=minHands);
  list.sort((a,b)=>{const x=a.stat[sort],y=b.stat[sort];return x==null?(y==null?nat(a.name,b.name):1):y==null?-1:((sort==="loss"||sort==="bad")?x-y:y-x)||nat(a.name,b.name)});
  return list;
 }
@@ -114,14 +133,21 @@ function scoreRankPage(){
  const activity=["active","inactive","all"].includes(route.scoreActivity)?route.scoreActivity:"active";
  const period=["0","36","12"].includes(route.scorePeriod)?route.scorePeriod:"0";
  const minGames=route.scoreMin==="0"?0:10;
- const list=scoreRankRows(activity,period,sort,minGames);
+ const phase=scorePhases.some(([id])=>id===route.scorePhase)?route.scorePhase:"all";
+ const length=scoreLengths.some(([id])=>id===route.scoreLength)?route.scoreLength:"0";
+ const minHands=[0,300,500,1000,2000].includes(Number(route.scoreHands))?Number(route.scoreHands):0;
+ const list=scoreRankRows(activity,period,sort,minGames,phase,length,minHands);
  const range=period==="0"?"全部年份":"自 "+cutoff(Number(period))+" 起";
- return '<h1>评分排行</h1>'+link("‹ 等级分排行",{page:"rank"},"crumb")+
- '<div class="controls">'+selectField("活跃度","scoreActivity",[["all","全部棋手"],["active","活跃"],["inactive","非活跃"]],activity)+
+ const phaseLabel=scorePhases.find(([id])=>id===phase)[1], phaseRange=({"all":"全局","0":"1–60手","1":"61–150手","2":"151手以后"})[phase];
+ return `<h1>评分排行</h1>`+link("‹ 等级分排行",{page:"rank"},"crumb")+
+ `<div class="tabs" aria-label="评分阶段">`+scorePhases.map(([id,label])=>link(label,{...route,page:"scores",scorePhase:id,pg:null},phase===id?"active":"")).join("")+`</div>`+
+ `<div class="controls">`+selectField("活跃度","scoreActivity",[["all","全部棋手"],["active","活跃"],["inactive","非活跃"]],activity)+
  selectField("评分时间范围","scorePeriod",[["0","全部年份"],["36","近三年"],["12","近一年"]],period)+
  selectField("评分局数","scoreMin",[["0","全部"],["10","10局起"]],minGames)+
- selectField("排序指标","metric",[["score","平均发挥分"],["first","一选率"],["good","好手率"],["loss","原始均损"],["bad","局均大失误"]],sort)+'</div>'+
- '<p class="sub"><strong>'+list.length+' 人 · '+list.reduce((n,x)=>n+x.stat.scored.length,0)+' 人次评分</strong> · '+e(range)+'。活跃指近两年有计分对局，与等级分排行默认口径一致；时间范围仅筛选参与计算的已评分对局；局数门槛按该时间范围内的单人评分局数计算。</p>'+
- '<p class="sub">发挥分版本 '+e(catalog.scoreVersion||"")+' · 仅统计已评分单人实战（联棋不计入），样本数量不同，比较时请留意。发挥分每局等权，一选率、好手率和原始均损按有效手数汇总。局均大失误为原始目损超过5目的手数除以有有效目损数据的已评分局数。</p>'+
- (list.length?visiblePage(list,part=>rankTable(["名次","棋手","已评分","发挥分","一选率","好手率","原始均损","局均大失误"],part.map(x=>[e(list.indexOf(x)+1),personLink(x.name),e(x.stat.scored.length),num(x.stat.score,2),pct(x.stat.first,1),pct(x.stat.good,1),num(x.stat.loss,2),num(x.stat.bad,2)])),30):empty("当前筛选条件下没有符合要求的棋手。"));
+ selectField("棋谱长度","scoreLength",scoreLengths,length)+
+ selectField("本人累计有效手数","scoreHands",[[0,"不限"],[300,"300手起"],[500,"500手起"],[1000,"1000手起"],[2000,"2000手起"]],minHands)+
+ selectField("排序指标","metric",[["score","平均发挥分"],["first","一选率"],["good","好手率"],["loss","原始均损"],["bad","局均大失误"]],sort)+`</div>`+
+ `<p class="sub"><strong>`+list.length+" 人 · "+list.reduce((n,x)=>n+x.stat.scored.length,0)+" 人次评分</strong> · "+e(range)+" · "+e(phaseLabel)+"（"+e(phaseRange)+"）。活跃指近两年有计分对局。局数与累计手数门槛均按当前阶段、时间和棋谱长度筛选后的有效样本计算。</p>"+
+ `<p class="sub">发挥分版本 `+e(catalog.scoreVersion||"")+" · 仅统计已评分单人实战（联棋不计入）。棋谱长度指原谱已分析总手数，非截断重算；无该段有效评分的棋局不计入。发挥分每局等权，一选率、好手率和原始均损按有效手数汇总。局均大失误＝当前阶段原始目损超过5目的手数 ÷ 有有效目损数据的已评分局数。</p>"+
+ (list.length?visiblePage(list,part=>rankTable(["名次","棋手","已评分","发挥分","一选率","好手率","原始均损","局均大失误","有效手数"],part.map(x=>[e(list.indexOf(x)+1),personLink(x.name),e(x.stat.scored.length),num(x.stat.score,2),pct(x.stat.first,1),pct(x.stat.good,1),num(x.stat.loss,2),num(x.stat.bad,2),e(x.stat.hands)])),30):empty("当前筛选条件下没有符合要求的棋手。"));
 }
