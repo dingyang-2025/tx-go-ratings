@@ -13,6 +13,7 @@ from sgfmill import boards, sgf, sgf_grammar
 REPO = "dingyang-2025/tx-go-ratings-inbox"
 API = "https://api.github.com/repos/" + REPO + "/issues"
 MAX_BYTES = 32 * 1024
+SCHEMA_REVISION = 2
 STATES = {"已核验赛果", "胜负已录"}
 LOCK = threading.Lock()
 
@@ -111,10 +112,30 @@ def _link_key(text):
     except SubmissionError: raise
     except (ValueError, UnicodeError): raise SubmissionError("腾讯围棋链接格式不正确") from None
 
+def yike_sgf_id(text):
+    """Accept only the existing public Yike SGF detail URL format, never fetch it."""
+    if len(text)>4096 or any(ord(c)<33 or ord(c)==127 for c in text):
+        raise SubmissionError("弈客围棋链接格式不正确")
+    try:
+        u = urllib.parse.urlsplit(text)
+        if u.scheme != "https" or u.netloc.lower() != "home.yikeweiqi.com" or u.path != "/mobile.html":
+            raise SubmissionError("请填写弈客围棋的 HTTPS 棋谱分享链接")
+        if not u.fragment.startswith("/sgf/detail?") or u.fragment.count("?") != 1 or "#" in u.fragment:
+            raise SubmissionError("弈客围棋链接缺少棋谱详情")
+        if re.search(r"%(?![0-9a-fA-F]{2})",u.query+" "+u.fragment):
+            raise SubmissionError("链接编码不正确")
+        values = urllib.parse.parse_qs(u.fragment.split("?",1)[1],keep_blank_values=True,max_num_fields=20,errors="strict")
+        ids = values.get("id",[])
+        if len(ids)!=1 or not re.fullmatch(r"[0-9]{1,15}",ids[0]) or int(ids[0])<=0 or values.get("type")!=["0"]:
+            raise SubmissionError("弈客链接缺少唯一有效的棋谱编号或 type=0")
+        return str(int(ids[0]))
+    except SubmissionError: raise
+    except (ValueError, UnicodeError): raise SubmissionError("弈客围棋链接格式不正确") from None
+
 def validate(game, kind, value):
     if not can_submit(game): raise SubmissionError("该对局已有棋谱、不是实战或已失效")
-    if kind not in ("sgf","tencent","auto") or not isinstance(value,str):
-        raise SubmissionError("请选择 SGF 或腾讯围棋链接")
+    if kind not in ("sgf","tencent","yike","auto") or not isinstance(value,str):
+        raise SubmissionError("请选择 SGF、腾讯围棋或弈客围棋链接")
     try:
         if len(value.encode("utf-8"))>MAX_BYTES: raise SubmissionError("投稿内容超过 32 KB")
     except UnicodeError: raise SubmissionError("文字编码不正确") from None
@@ -122,9 +143,14 @@ def validate(game, kind, value):
     if not text or "\x00" in text: raise SubmissionError("请填写有效棋谱")
     if kind=="auto":
         if text.startswith("("): kind="sgf"
-        elif text.startswith("https://"): kind="tencent"
-        else: raise SubmissionError("请粘贴完整 SGF 或腾讯围棋分享链接")
-    key=_sgf_key(text) if kind=="sgf" else _link_key(text)
+        elif text.startswith("https://"):
+            try: host=urllib.parse.urlsplit(text).netloc.lower()
+            except ValueError: raise SubmissionError("分享链接格式不正确") from None
+            if host=="h5.txwq.qq.com": kind="tencent"
+            elif host=="home.yikeweiqi.com": kind="yike"
+            else: raise SubmissionError("仅支持腾讯围棋或弈客围棋 HTTPS 分享链接")
+        else: raise SubmissionError("请粘贴完整 SGF、腾讯围棋或弈客围棋分享链接")
+    key=_sgf_key(text) if kind=="sgf" else yike_sgf_id(text) if kind=="yike" else _link_key(text)
     digest=hashlib.sha256(json.dumps([game["id"],kind,key],ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
     return {"game_id":game["id"],"kind":kind,"content":text,"digest":digest,
             "match":{k:game.get(k) for k in ("event","round","board","date","p","q","win")}}

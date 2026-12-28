@@ -18,6 +18,9 @@ if getattr(site_catalog, "VERSION", None) != PERFORMANCE_VERSION:
     site_catalog = importlib.reload(site_catalog)
 
 from drill_builder import ensure as update_drill_banks
+import submission_inbox
+if getattr(submission_inbox, "SCHEMA_REVISION", None) != 2:
+    submission_inbox = importlib.reload(submission_inbox)
 from submission_inbox import GitHubInbox, SubmissionError, validate
 
 ROOT = Path(__file__).resolve().parent

@@ -3,7 +3,29 @@ from submission_inbox import validate, can_submit, SubmissionError, GitHubInbox,
 GAME={"id":"legacy-test","state":"已核验赛果","eligible":True,"p":"甲","q":"乙","win":"甲"}
 SGF="(;FF[4]GM[1]SZ[19]PB[甲]PW[乙];B[pd];W[dd])"
 URL="https://h5.txwq.qq.com/txwqshare/index.html?chessid=12345&boardsize=19"
+YIKE="https://home.yikeweiqi.com/mobile.html#/sgf/detail?id=4324376&type=0"
 class IntakeTests(unittest.TestCase):
+ def test_yike_valid_and_dedupe(self):
+  a=validate(GAME,"auto",YIKE)
+  self.assertEqual(a,validate(GAME,"yike",YIKE))
+  self.assertEqual(a["kind"],"yike")
+  for url in [YIKE.replace("mobile.html","mobile.html?_cb=1798248496200"),YIKE.replace("id=4324376&type=0","type=0&id=04324376")]:
+   self.assertEqual(validate(GAME,"auto",url)["digest"],a["digest"])
+  self.assertNotEqual(a["digest"],validate(GAME,"tencent",URL.replace("12345","4324376"))["digest"])
+ def test_yike_invalid_and_wrong_host(self):
+  for url in [YIKE.replace("https","http"),YIKE.replace("home.yikeweiqi.com","home.yikeweiqi.com.example"),YIKE.replace("home.yikeweiqi.com","user@home.yikeweiqi.com"),YIKE.replace("home.yikeweiqi.com","home.yikeweiqi.com:443"),YIKE.replace("mobile.html","other.html"),YIKE.replace("/sgf/detail","/other"),YIKE.replace("4324376",""),YIKE.replace("4324376","0"),YIKE.replace("4324376","12x"),YIKE.replace("4324376","%ZZ"),YIKE+"&id=4324376",YIKE+"&type=0",YIKE.replace("type=0","type=1"),YIKE.replace("&type=0",""),YIKE.replace("#","?"),YIKE+"#broken"]:
+   with self.subTest(url=url),self.assertRaises(SubmissionError):validate(GAME,"yike",url)
+ def test_yike_inbox_pending_receipt(self):
+  payload=validate(GAME,"yike",YIKE); items=[]
+  def transport(method,url,body=None):
+   if method=="GET":return items[:]
+   issue={**body,"number":1,"created_at":"2026-12-28T00:00:00Z"};items.append(issue);return issue
+  inbox=GitHubInbox("mock",transport)
+  self.assertEqual(inbox.submit(payload),(1,False))
+  self.assertEqual(inbox.submit(validate(GAME,"auto",YIKE.replace("mobile.html","mobile.html?_cb=1"))),(1,True))
+  self.assertEqual(inbox.pending_ids({GAME["id"]:GAME}),[GAME["id"]])
+  self.assertEqual(inbox.pending_ids({GAME["id"]:{**GAME,"record":"verified"}}),[])
+
  def test_valid_sgf(self):
   data=validate(GAME,"sgf",SGF);self.assertEqual(data["content"],SGF)
   self.assertEqual(data["digest"],validate(GAME,"sgf",SGF.replace("PB[甲]","PB[甲甲]"))["digest"])
