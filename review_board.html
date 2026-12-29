@@ -55,7 +55,15 @@ function nextMarkerState(){
  return {candidates,next,actual,hit,actualIndex};
 }
 function markerEdge(color){return color==='B'?'#121814':'#fffef6'}
-function markerCircle(c,x,y,d,fill,color,actual){c.save();c.beginPath();c.arc(x,y,d*.42,0,Math.PI*2);c.globalAlpha=.91;c.fillStyle=fill;c.fill();c.globalAlpha=1;c.strokeStyle=markerEdge(color);c.lineWidth=Math.max(1.65,d*.093);c.setLineDash(actual?[]:[Math.max(2,d*.15),Math.max(1.5,d*.09)]);c.stroke();c.restore()}
+// Explicit four separated arcs remain visible on narrow, high-DPR phone boards.
+function markerCircle(c,x,y,d,fill,color,actual){
+ c.save();const r=d*.42;c.beginPath();c.arc(x,y,r,0,Math.PI*2);
+ c.globalAlpha=.96;c.fillStyle=fill;c.fill();c.globalAlpha=1;
+ c.strokeStyle=markerEdge(color);c.lineWidth=Math.max(2.1,d*.125);c.lineCap='butt';c.setLineDash([]);
+ if(actual){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
+ else{for(let k=0;k<4;k++){const start=k*Math.PI/2+Math.PI/9,end=(k+1)*Math.PI/2-Math.PI/9;c.beginPath();c.arc(x,y,r,start,end);c.stroke()}}
+ c.restore()
+}
 function thumb(c,x,y,d,color){c.save();c.translate(x,y);c.scale(d/40,d/40);c.fillStyle=markerEdge(color);c.beginPath();c.moveTo(-5,-3);c.lineTo(-2,-5);c.lineTo(0,-10);c.lineTo(3,-10);c.lineTo(5,-7);c.lineTo(3,-3);c.lineTo(9,-3);c.lineTo(10,-1);c.lineTo(8,8);c.lineTo(5,10);c.lineTo(-3,10);c.lineTo(-5,7);c.closePath();c.fill();c.fillRect(-10,-2,3,11);c.restore()}
 
 function candidateLoss(v){const p=analysis.positions[turn],best=p.candidates[0]?.scoreLead;return Number.isFinite(v.scoreLead)&&Number.isFinite(best)?Math.max(0,(p.color==='B'?1:-1)*(best-v.scoreLead)):NaN}
